@@ -206,7 +206,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const DEFAULT_API_CFG = /*EDITMODE-BEGIN*/{
   "apiKey": "sk-cp-xB6JylUbqsoYaGSe9YaF1M1LBMac13DKRvzKsaTBmsc5Jd9MnIpdSlsA72NsTePVRWk3SjyM2er9v-dlqNyqAbf7Y2UbYVsXz2Ltex3-VSdaT3F8hN8yDvs",
   "model": "MiniMax-M2.7",
-  "baseUrl": "https://api.minimaxi.com/anthropic",
+  "baseUrl": "https://mini-proxy.1651004843.workers.dev",
   "format": "anthropic"
 }/*EDITMODE-END*/;
 
@@ -270,9 +270,9 @@ async function callMiniMaxAnthropic({ messages, system, stream, onDelta, cfg }) 
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'x-api-key': cfg.apiKey,
+
       'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
+
     },
     body: JSON.stringify(body),
   });
@@ -1801,10 +1801,10 @@ function APIConfigModal({ open, onClose, apiCfg, setApiCfg }) {
 
   // Endpoint presets
   const endpointPresets = [
-    { name:'国内·Anthropic 格式', baseUrl:'https://api.minimaxi.com/anthropic', format:'anthropic' },
-    { name:'国内·OpenAI 格式',   baseUrl:'https://api.minimaxi.com/v1',        format:'openai' },
-    { name:'海外·Anthropic 格式', baseUrl:'https://api.minimax.io/anthropic',  format:'anthropic' },
-    { name:'海外·OpenAI 格式',   baseUrl:'https://api.minimax.io/v1',         format:'openai' },
+    { name:'国内·Anthropic 格式', baseUrl:'https://mini-proxy.1651004843.workers.dev', format:'anthropic' },
+    { name:'国内·OpenAI 格式',   baseUrl:'https://mini-proxy.1651004843.workers.dev', format:'openai' },
+    { name:'海外·Anthropic 格式', baseUrl:'https://mini-proxy.1651004843.workers.dev', format:'anthropic' },
+    { name:'海外·OpenAI 格式',   baseUrl:'https://mini-proxy.1651004843.workers.dev', format:'openai' },
   ];
 
   return (
