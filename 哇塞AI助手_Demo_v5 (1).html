@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>哇塞科技 · 企业微信 AI 助手 Demo v4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+  :root {
+    --wecom-blue: #2B7DE5;
+    --wecom-blue-hover: #1C6AD1;
+    --wecom-blue-soft: #E8F1FC;
+    --wechat-green-soft: #D5F3DF;
+    --bg-base: #F4F6FA;
+    --bg-plugin: #F7F8FB;
+    --bg-wecom-sidebar: #2E2E2E;
+    --bg-wecom-list: #F5F5F5;
+    --text-primary: #1F1F23;
+    --text-secondary: #52525B;
+    --text-tertiary: #9CA3AF;
+    --border-soft: #E7E9EE;
+    --border-softer: #F0F1F4;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0;
+    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg-base); color: var(--text-primary); font-size: 14px; -webkit-font-smoothing: antialiased; }
+  code, .mono { font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; }
+  .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+  .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+  .thin-scroll::-webkit-scrollbar-thumb { background: #D0D3DA; border-radius: 3px; }
+  .plugin-shell, .wecom-frame { box-shadow: 0 10px 40px -10px rgba(20, 20, 50, 0.12), 0 2px 6px rgba(20, 20, 50, 0.04); }
+  .bubble-left::before { content: ''; position: absolute; left: -6px; top: 12px; width: 0; height: 0;
+    border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-right: 6px solid #fff; }
+  .bubble-right::after { content: ''; position: absolute; right: -6px; top: 12px; width: 0; height: 0;
+    border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 6px solid var(--wechat-green-soft); }
+  @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .anim-in { animation: fadeSlideUp 0.28s ease-out; }
+  @keyframes shimmer { 0% { background-position: -468px 0; } 100% { background-position: 468px 0; } }
+  .shimmer { animation: shimmer 1.4s infinite linear;
+    background: linear-gradient(to right, #eef0f4 8%, #f6f7f9 18%, #eef0f4 33%); background-size: 800px 104px; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+  .typing-cursor::after { content: '▍'; color: var(--wecom-blue); animation: blink 1s infinite; margin-left: 2px; }
+  @keyframes pulseDot { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+  .pulse-dot { animation: pulseDot 1.4s infinite ease-in-out; }
+  .pulse-dot:nth-child(2) { animation-delay: 0.16s; }
+  .pulse-dot:nth-child(3) { animation-delay: 0.32s; }
+  .tag-chip { background: var(--wecom-blue-soft); color: var(--wecom-blue); font-size: 12px; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .wecom-bg { background-color: #EDEDED;
+    background-image: radial-gradient(circle at 1px 1px, rgba(0,0,0,0.03) 1px, transparent 0); background-size: 20px 20px; }
+  .modal-backdrop { backdrop-filter: blur(6px); background: rgba(15, 20, 40, 0.35); }
+  .btn-primary { background: var(--wecom-blue); color: white; padding: 6px 14px; border-radius: 6px;
+    font-size: 13px; font-weight: 500; border: none; cursor: pointer; transition: background 0.15s;
+    display: inline-flex; align-items: center; gap: 4px; }
+  .btn-primary:hover:not(:disabled) { background: var(--wecom-blue-hover); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--text-secondary); padding: 4px 8px; border-radius: 4px;
+    font-size: 12px; border: none; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 4px; }
+  .btn-ghost:hover { background: var(--bg-plugin); color: var(--text-primary); }
+  .btn-send-inline { background: var(--wecom-blue); color: white; padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 500; border: none; cursor: pointer; display: inline-flex; align-items: center;
+    gap: 3px; transition: transform 0.1s, background 0.15s; }
+  .btn-send-inline:hover { background: var(--wecom-blue-hover); transform: translateY(-1px); }
+  .btn-send-inline:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .tab-real { flex: 1; padding: 12px 0; text-align: center; font-size: 14px; font-weight: 500;
+    color: var(--text-secondary); cursor: pointer; border-bottom: 2px solid transparent;
+    transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .tab-real.active { color: var(--wecom-blue); border-bottom-color: var(--wecom-blue); font-weight: 600; }
+  .mode-pill { padding: 6px 14px; font-size: 13px; border-radius: 999px; cursor: pointer;
+    transition: all 0.2s; font-weight: 500; }
+  .mode-pill.active { background: var(--wecom-blue); color: white; box-shadow: 0 2px 8px rgba(43, 125, 229, 0.3); }
+  .mode-pill.inactive { color: var(--text-secondary); }
+  .mode-pill.inactive:hover { background: var(--bg-plugin); }
+  .dashed-border { border: 1px dashed #D0D3DA; }
+  .customer-item { transition: background 0.15s; cursor: pointer; }
+  .customer-item:hover { background: #EAEAEA; }
+  .customer-item.active { background: #D9D9D9; }
+  .mode-seg { display: inline-flex; background: #F1F3F7; border-radius: 8px; padding: 2px; font-size: 12px; }
+  .mode-seg button { padding: 4px 10px; border-radius: 6px; border: none; background: transparent; cursor: pointer;
+    color: var(--text-secondary); font-weight: 500; transition: all 0.15s; display: inline-flex; align-items: center; gap: 3px; }
+  .mode-seg button.on { background: white; color: var(--wecom-blue); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+const CUSTOMERS = [
+  { id:'c001', name:'李雪', avatar:'李', avatarColor:'from-pink-400 to-rose-500',
+    lastHint:'好的我再想想～', unread:2, lastTime:'14:30',
+    userId:'1234567890', gender:'女', age:22, occupation:'大学生',
+    tags:['初次转化','VIP2511PR','韩语零基础','EXO粉丝','预算3k','自律性强','考虑中'],
+    profile:{ identity:'大三学生 / 想学韩语追星', painPoint:'追星想看懂无字幕，担心学不会', budget:'父母出钱，预算 3000 左右，可能需要分期' },
+    communicationSummary:{ actionsDone:'已发试听课链接、已发课程大纲、已发学员成果案例', coreResistance:'觉得价格有点贵，在对比 B 机构和 C 网校', objectionHandling:'强调了我们一对一纠音服务，对方有动摇' },
+    nextPlan:{ action:'明晚 8 点邀请参加公开课直播，截单特惠', note:'对方对"跟练"感兴趣，下次多发学员成果案例' },
+    mockCustomerMsgs:['老师，听说你们韩语班不错，但我零基础，怕学不会...','你们的课程多少钱？能分期吗？','我想学韩语是为了追 EXO，想看演唱会不用字幕','我看 B 家也有类似课程，他们价格好像更便宜一点？'],
+    preloadedMessages:[
+      { role:'customer', content:'老师你好，我想咨询一下韩语课程', time:'14:20' },
+      { role:'staff', content:'你好李雪同学～很高兴为你服务！请问你是 0 基础还是有一点基础呢？', time:'14:22' },
+      { role:'customer', content:'我完全零基础的，就是很喜欢韩剧想学', time:'14:28' },
+    ],
+    followUpHistory:[
+      { date:'04-18 14:30', event:'小红书私信转入，主动咨询韩语课程' },
+      { date:'04-19 10:15', event:'客户询问价格，发送课程大纲' },
+      { date:'04-20 09:00', event:'发送三位 0 基础学员考过 TOPIK 3 案例' },
+      { date:'04-22 11:30', event:'客户称在对比 B 家，强调我们的差异化服务' },
+      { date:'04-23 09:15', event:'待跟进：邀请明晚 8 点公开课直播' },
+    ],
+    salesSystemPrompt:`你是"冲鸭韩语"的资深销售顾问。客户李雪：大三学生，EXO 粉丝，韩语零基础，预算 3000，追星想看懂无字幕，觉得价格有点贵在对比 B 机构。
+回复要求：口语化有温度，可适度用"同学""哦""呀""～"，精准回应客户最新消息，60-120 字，不要加引号和前缀，直接输出回复文本。`,
+    iceBreakers:[
+      ['同学好呀！看你最近在看韩剧，是不是对韩语感兴趣呀？我们有免费试听课哦～','嗨～发现你也喜欢 KPOP！想不想 get 爱豆同款技能？学韩语看演唱会再也不怕听不懂啦！','哈喽！最近 EXO 回归了新歌超好听，想不想学唱韩文歌？加入我们一起玩转韩语呀！'],
+      ['同学看过来～韩国留学了解一下？0 基础也能轻松入门，还有机会拿奖学金！','hi！想学韩语但不知道从哪开始？我们有针对零基础的小白课程，听听也无妨嘛～','嗨～听说你想学韩语？刚好我们有 free 试听课，来试试看适不适合你呀！'],
+    ],
+  },
+  { id:'c002', name:'王思远', avatar:'王', avatarColor:'from-sky-400 to-blue-500',
+    lastHint:'这个价格我得跟老婆商量', unread:0, lastTime:'13:12',
+    userId:'1345678901', gender:'男', age:31, occupation:'互联网产品经理',
+    tags:['CPA备考','企业中层','预算高','A类客户','已付定金'],
+    profile:{ identity:'互联网大厂 PM / 想转财务方向', painPoint:'工作忙没时间系统学，担心备考周期太长', budget:'自己出，预算 2w 左右，追求高效通过' },
+    communicationSummary:{ actionsDone:'已发 CPA 6 科学习路径、已发去年学员平均通过周期数据', coreResistance:'担心"没时间学完"，质疑全职老师是否懂互联网背景', objectionHandling:'介绍了我们一对一督学 + 录播随时回看机制，客户认可' },
+    nextPlan:{ action:'本周五发送《互联网背景学员 CPA 备考策略》专属方案', note:'客户是理工思维，多用数据+结构图说话' },
+    mockCustomerMsgs:['你好，我想问一下 CPA 备考 6 科大概需要多久？','我每天只有晚上 2 小时能学，你们有适合的班型吗？','老师是全职还是兼职？有没有互联网背景的学员案例？','这个价格我得跟老婆商量一下，能发一份详细的课程 PDF 给我看吗？'],
+    preloadedMessages:[
+      { role:'customer', content:'你好老师，我想了解下 CPA 课程', time:'12:45' },
+      { role:'staff', content:'王老师你好～我们有 6 科全程班和单科精讲班，请问你有基础吗？', time:'12:48' },
+      { role:'customer', content:'完全零基础，本科是计算机的', time:'13:05' },
+    ],
+    followUpHistory:[
+      { date:'04-20 10:00', event:'抖音投放线索，主动咨询 CPA' },
+      { date:'04-21 21:30', event:'发送 CPA 6 科学习路径图' },
+      { date:'04-22 13:12', event:'客户询问课程 PDF，已发送详细大纲' },
+      { date:'04-23 09:00', event:'待跟进：发送互联网背景学员案例' },
+    ],
+    salesSystemPrompt:`你是"冲鸭财经"的销售顾问，面向在职 CPA 考生。客户王思远：31岁互联网 PM，零基础转财务，每天晚上仅 2 小时可学，预算 2w，已付定金，理工思维。
+回复要求：专业、简洁、多用数据和结构化表达，适度使用"老师"称呼客户（他是 PM 习惯），60-120 字，不过度热情，直接输出回复文本。`,
+    iceBreakers:[
+      ['王老师你好～看你对 CPA 感兴趣，互联网背景同学考 CPA 其实有优势，逻辑强学起来更快哦～','嗨～我们有位前字节 PM 学员，用 1 年时间考过了 CPA，他的备考笔记我可以整理一份发给你参考～','你好～在职备考 CPA 最怕时间碎片化，我们有针对晚 8 点-10 点的黄金 2 小时节奏课，要了解下吗？'],
+      ['老师您好，今年 CPA 大纲有几处关键变动，作为 0 基础更要抓对顺序，我这边有一份路径图可以发给你～','王老师，看你是理工背景，送你一份 CPA「考点思维导图」PDF，按学科结构拆解，超适合结构化学习的人～','你好～前两天刚有位阿里 P7 同学报名，我把他的时间管理表分享给你，对在职备考很有借鉴～'],
+    ],
+  },
+  { id:'c003', name:'张小萌', avatar:'张', avatarColor:'from-amber-400 to-orange-500',
+    lastHint:'雅思7分可以吗？', unread:5, lastTime:'10:08',
+    userId:'1456789012', gender:'女', age:19, occupation:'大一在校生',
+    tags:['雅思冲刺','留学意向','家长付费','时间充裕','焦虑型'],
+    profile:{ identity:'大一英语专业 / 计划大三出国交换', painPoint:'目标雅思 7 分，目前模考 5.5，写作口语短板明显', budget:'家长出钱，预算 1.5w 以内，倾向小班' },
+    communicationSummary:{ actionsDone:'已发雅思模考诊断问卷、已发口语 Part2 高频题库', coreResistance:'担心 1.5w 预算请不到好老师，家长希望看到老师资质', objectionHandling:'发送了老师 IELTS 9 分 + 5 年教学证书，客户态度软化' },
+    nextPlan:{ action:'明日约家长 20:00 三方通话介绍课程，带一份老师简历', note:'客户比较焦虑，语气要多安抚，强调"小步稳拿分"' },
+    mockCustomerMsgs:['老师你好，我现在模考只有 5.5，想冲 7 分可能吗？','我写作和口语特别差，你们有专项课吗？','我妈妈想看看老师的资质证书，能发一下吗？','雅思 7 分可以吗？我两个月后要考','我每天能学 4 小时，你们觉得够吗？'],
+    preloadedMessages:[
+      { role:'customer', content:'老师，雅思 5.5 想冲 7 真的能行吗？我有点怕', time:'09:50' },
+      { role:'staff', content:'小萌你好呀～5.5 到 7 完全可能的哦，我们上期有位同学 3 个月从 5 到 7，一会给你看她笔记～', time:'09:55' },
+      { role:'customer', content:'真的吗！那我妈担心老师资质，能发下老师证书吗？', time:'10:02' },
+    ],
+    followUpHistory:[
+      { date:'04-15 19:00', event:'小红书评论区进线，主动咨询雅思冲分' },
+      { date:'04-17 20:30', event:'发送雅思模考诊断问卷' },
+      { date:'04-21 21:00', event:'客户反馈写作口语焦虑' },
+      { date:'04-22 14:00', event:'发送老师 IELTS 9 分证书及教学经历' },
+      { date:'04-23 08:30', event:'待跟进：约家长今晚 20:00 三方通话' },
+    ],
+    salesSystemPrompt:`你是"冲鸭雅思"的销售顾问。客户张小萌：19岁大一英专生，计划大三出国，模考 5.5，目标 7 分，2 个月后考试，家长付费预算 1.5w，写作口语是短板，焦虑型性格。
+回复要求：温柔耐心，多安抚，多给信心，可用"小步稳拿分""别怕"等话术，结合她的数据给具体建议，60-120 字，直接输出回复文本。`,
+    iceBreakers:[
+      ['小萌同学你好呀～看你是英语专业，底子其实已经有了，冲 7 咱们先做个免费诊断好不好？','嗨～两个月冲 7 时间够用哦，关键是写作口语得练对方法，有空我发你一份「黄金提分路线」好嘛？','你好呀～上期有位小萌同学也是 5.5 冲 7，3 个月成功了！她的模考提分曲线要看看吗？'],
+      ['小萌～别担心哦，模考 5.5 在二年级同学里不算低了，我们做过统计同基础冲 7 率 78%～','嗨同学！送你一份《雅思口语 Part2 高频 20 题 + 地道表达》PDF，先练起来不吃亏～','小萌你好～家长这块我可以陪你一起聊，会把老师资质+学员数据+上课录屏都准备好，不尴尬哦～'],
+    ],
+  },
+];
+
+const SYSTEM_PROMPT_SERVICE = `你是"冲鸭教育"的在线客服助手，面向咨询课程的学员。
+回答风格：专业、耐心、简洁、真诚。可使用 markdown 简单格式（如 1. 2. 3. 编号）。
+知识库要点：课程类型（韩语/CPA/雅思/日语/影视建模）、价格 2000-20000 支持分期、一对一纠音、永久回看、行业认证 5年以上教学经验。
+回答控制在 150 字以内，不要编造具体老师姓名。`;
+
+const INITIAL_SCRIPTS = [
+  { id:'cat-1', category:'专业', tag:'进阶邀约', items:[
+    { id:'s101', type:'text', content:'你好呀同学！是小红书上学姐推荐过来领资料还是咨询双十二特惠呀？' },
+    { id:'s102', type:'image', content:'你好呀同学！是小红书上学姐推荐过来领资料还是咨询课程的？', attachmentName:'课程海报.jpg' },
+    { id:'s103', type:'link', content:'通过网盘分享的文件：雅思教研资料汇总', attachmentUrl:'https://pan.example.com/s/abc123' },
+    { id:'s104', type:'pdf', content:'你好呀同学！是小红书上学姐推荐过来领资料的吗？', attachmentName:'韩语入门手册.pdf' },
+  ]},
+  { id:'cat-2', category:'公司品牌', tag:'公司介绍', items:[
+    { id:'s201', type:'text', content:'我们冲鸭教育成立于 2018 年，专注成人教育，累计服务 10w+ 学员～' },
+    { id:'s202', type:'link', content:'资料：冲鸭教育机构介绍手册', attachmentUrl:'https://pan.example.com/s/brand-intro' },
+  ]},
+  { id:'cat-3', category:'效果好', tag:'学员成果', items:[
+    { id:'s301', type:'image', content:'这是我们上一期学员小 A，0 基础 3 个月通过考试！', attachmentName:'学员成果_A.jpg' },
+    { id:'s302', type:'text', content:'同学你看，这是最近一期 0 基础学员的阶段成果～ 你也可以的！' },
+  ]},
+];
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+const now = () => new Date().toLocaleTimeString('zh-CN', { hour:'2-digit', minute:'2-digit' });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const DEFAULT_API_CFG = /*EDITMODE-BEGIN*/{
+  "apiKey": "sk-cp-xB6JylUbqsoYaGSe9YaF1M1LBMac13DKRvzKsaTBmsc5Jd9MnIpdSlsA72NsTePVRWk3SjyM2er9v-dlqNyqAbf7Y2UbYVsXz2Ltex3-VSdaT3F8hN8yDvs",
+  "model": "MiniMax-M2.7",
+  "baseUrl": "https://api.minimaxi.com/anthropic",
+  "format": "anthropic"
+}/*EDITMODE-END*/;
+
+function stripThink(txt) {
+  if (!txt) return '';
+  return txt.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[\s\n]+/, '').trim();
+}
+
+// Friendly error mapper - turn raw fetch failures into actionable hints
+function diagnoseAPIError(err) {
+  const msg = (err && err.message) || String(err);
+  // TypeError: Failed to fetch === CORS or network
+  if (/Failed to fetch|NetworkError|TypeError/i.test(msg)) {
+    return {
+      kind: 'cors',
+      hint: '浏览器直连被拦截（CORS / 网络不可达）。MiniMax API 端点通常不对浏览器 Origin 开放跨域，建议：① 切回 Mock 模式体验；② 在后端代理一层再调用；③ 使用浏览器扩展临时放行 CORS（仅本地测试）。',
+    };
+  }
+  if (/401|403|invalid.*api.*key|unauthorized/i.test(msg)) {
+    return { kind: 'auth', hint: 'API Key 未通过校验，请检查是否复制完整（sk-cp- 开头）。' };
+  }
+  if (/404|not found/i.test(msg)) {
+    return { kind: 'not_found', hint: '接口路径或模型 ID 错误。确认 Base URL 以 /anthropic 结尾（Anthropic 格式）或 /v1 结尾（OpenAI 格式），模型 ID 大小写正确。' };
+  }
+  if (/429|rate/i.test(msg)) {
+    return { kind: 'rate', hint: '触发 MiniMax 限流，请稍后重试或降低并发。' };
+  }
+  if (/500|502|503|504/i.test(msg)) {
+    return { kind: 'server', hint: 'MiniMax 服务端暂时不可用，稍后重试。' };
+  }
+  return { kind: 'other', hint: msg };
+}
+
+// Route to correct transport based on cfg.format
+async function callMiniMaxAPI({ messages, system, stream=false, onDelta, cfg }) {
+  try {
+    if ((cfg.format || 'anthropic') === 'openai') {
+      return await callMiniMaxOpenAI({ messages, system, stream, onDelta, cfg });
+    }
+    return await callMiniMaxAnthropic({ messages, system, stream, onDelta, cfg });
+  } catch (e) {
+    const diag = diagnoseAPIError(e);
+    const err = new Error(e.message);
+    err.diagnostic = diag;
+    throw err;
+  }
+}
+
+// MiniMax Anthropic-compatible: POST {baseUrl}/v1/messages  (baseUrl 以 /anthropic 结尾)
+async function callMiniMaxAnthropic({ messages, system, stream, onDelta, cfg }) {
+  const url = `${cfg.baseUrl.replace(/\/+$/, '')}/v1/messages`;
+  const body = {
+    model: cfg.model,
+    max_tokens: 1024,
+    temperature: 0.8,
+    ...(system ? { system } : {}),
+    messages: messages.map(m => ({ role: m.role, content: m.content })),
+    ...(stream ? { stream: true } : {}),
+  };
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': cfg.apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`API ${res.status}: ${err.slice(0, 240)}`);
+  }
+  if (!stream) {
+    const data = await res.json();
+    const raw = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    return stripThink(raw);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '', full = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() || '';
+    for (const line of lines) {
+      if (!line.startsWith('data: ')) continue;
+      const payload = line.slice(6).trim();
+      if (!payload || payload === '[DONE]') continue;
+      try {
+        const evt = JSON.parse(payload);
+        if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
+          full += evt.delta.text || '';
+          const cleaned = stripThink(full);
+          onDelta && onDelta(evt.delta.text, cleaned);
+        }
+      } catch (_) {}
+    }
+  }
+  return stripThink(full);
+}
+
+// MiniMax OpenAI-compatible: POST {baseUrl}/chat/completions  (baseUrl 形如 https://api.minimaxi.com/v1)
+async function callMiniMaxOpenAI({ messages, system, stream, onDelta, cfg }) {
+  // If user pasted the /anthropic URL, auto-swap to /v1 for OpenAI format
+  let base = cfg.baseUrl.replace(/\/+$/, '');
+  if (base.endsWith('/anthropic')) base = base.replace(/\/anthropic$/, '/v1');
+  if (!base.endsWith('/v1')) base += '/v1';
+  const url = `${base}/chat/completions`;
+  const body = {
+    model: cfg.model,
+    max_tokens: 1024,
+    temperature: 0.8,
+    messages: [
+      ...(system ? [{ role: 'system', content: system }] : []),
+      ...messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : m.role, content: m.content })),
+    ],
+    ...(stream ? { stream: true } : {}),
+  };
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${cfg.apiKey}`,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`API ${res.status}: ${err.slice(0, 240)}`);
+  }
+  if (!stream) {
+    const data = await res.json();
+    return stripThink(data.choices?.[0]?.message?.content || '');
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '', full = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() || '';
+    for (const line of lines) {
+      if (!line.startsWith('data: ')) continue;
+      const payload = line.slice(6).trim();
+      if (!payload || payload === '[DONE]') continue;
+      try {
+        const evt = JSON.parse(payload);
+        const delta = evt.choices?.[0]?.delta?.content || '';
+        if (delta) {
+          full += delta;
+          onDelta && onDelta(delta, stripThink(full));
+        }
+      } catch (_) {}
+    }
+  }
+  return stripThink(full);
+}
+
+async function mockReply({ customer, userMsg, mode }) {
+  await sleep(400 + Math.random()*500);
+  if (mode === 'service') {
+    return `关于"${userMsg.slice(0,14)}"这个问题，我们的课程方案是：\n1. 入门阶段（1-4 周）：基础打磨\n2. 进阶阶段（5-8 周）：专项突破\n3. 冲刺阶段（9-12 周）：模考+复盘\n支持一对一纠音和永久回看，详情可联系专属顾问哦～`;
+  }
+  if (customer.id === 'c001') return `同学别担心呀～我们 80% 学员都是 0 基础起步哦！从发音开始有老师一对一纠音，3 个月就能看懂无字幕韩剧了～刚好这周有追星主题试听课，要不要先来试一节呀？`;
+  if (customer.id === 'c002') return `王老师，理解你顾虑。我们有位前字节 PM 学员用 10 个月通过 CPA 6 科，他的学习节奏我整理后发你参考。每天 2 小时足够，关键是方法对，今晚可安排 15 分钟诊断通话吗？`;
+  return `小萌别怕～5.5 到 7 在两个月内是可行的，关键抓住口语+写作。我们小班课老师都是 IELTS 8.5+ 背景，证书我马上发你妈妈看～先约今晚 20:00 三方通话好不好？`;
+}
+
+async function mockIceBreakers(customer) {
+  await sleep(500);
+  const groups = customer.iceBreakers || [];
+  return groups[Math.floor(Math.random() * groups.length)];
+}
+
+function Icon({ name, size=16, className='' }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    let retries = 0;
+    const tryRender = () => {
+      const lucide = window.lucide || window.Lucide;
+      if (ref.current && lucide && lucide.createIcons) {
+        try {
+          ref.current.innerHTML = `<i data-lucide="${name}" style="width:${size}px;height:${size}px;display:inline-flex"></i>`;
+          lucide.createIcons();
+        } catch(e){}
+      } else if (retries++ < 20) setTimeout(tryRender, 50);
+    };
+    tryRender();
+  }, [name, size]);
+  return <span ref={ref} className={`inline-flex items-center shrink-0 ${className}`} style={{ width:size, height:size, lineHeight:0 }} />;
+}
+
+const ToastContext = React.createContext(null);
+function ToastHost({ children }) {
+  const [toasts, setToasts] = useState([]);
+  const push = useCallback((msg, opts={}) => {
+    const id = uid();
+    setToasts(t => [...t, { id, msg, type:opts.type || 'info' }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), opts.duration || 2200);
+  }, []);
+  return (
+    <ToastContext.Provider value={push}>
+      {children}
+      <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[9999] flex flex-col gap-2 pointer-events-none">
+        {toasts.map(t => (
+          <div key={t.id} className={`px-4 py-2.5 rounded-lg text-sm shadow-lg anim-in pointer-events-auto flex items-center gap-2 ${
+              t.type === 'success' ? 'bg-emerald-600 text-white' :
+              t.type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white' }`}>
+            {t.type === 'success' && <Icon name="check-circle-2" size={14} />}
+            {t.type === 'error' && <Icon name="alert-circle" size={14} />}
+            {t.msg}
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+const useToast = () => React.useContext(ToastContext);
+
+function Header({ engine, setEngine, onOpenMCP, onOpenAPI, onOpenInfo, mcpStatus, apiCfg, dashboardOpen, setDashboardOpen }) {
+  return (
+    <header className="bg-white border-b border-[var(--border-soft)] px-6 py-3 flex items-center justify-between">
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[var(--wecom-blue)] to-[#5AA1F0] flex items-center justify-center text-white font-bold text-sm shadow-sm">哇</div>
+        <div>
+          <div className="font-semibold text-[15px] tracking-tight">哇塞科技 · 企业微信 AI 助手</div>
+          <div className="text-xs text-[var(--text-tertiary)] mono">v5 · MiniMax M2.7 · 冲鸭教育</div>
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <button onClick={() => setDashboardOpen(!dashboardOpen)}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] border transition ${
+            dashboardOpen
+              ? 'bg-[var(--wecom-blue)] text-white border-[var(--wecom-blue)] shadow-sm'
+              : 'border-[var(--border-soft)] hover:bg-[var(--bg-plugin)]'
+          }`}>
+          <Icon name="layout-dashboard" size={13} />
+          <span>后台看板</span>
+          <Icon name={dashboardOpen ? 'chevron-up' : 'chevron-down'} size={12} className="opacity-70" />
+        </button>
+        <div className="mode-seg">
+          <button className={engine === 'mock' ? 'on' : ''} onClick={() => setEngine('mock')}><Icon name="flask-conical" size={12} /> Mock</button>
+          <button className={engine === 'api' ? 'on' : ''} onClick={() => setEngine('api')}><Icon name="cloud" size={12} /> API</button>
+        </div>
+        <button onClick={onOpenAPI} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[13px] border border-[var(--border-soft)] hover:bg-[var(--bg-plugin)] transition">
+          <Icon name="key-round" size={13} /><span>API 设置</span>
+          <span className="mono text-[10px] text-[var(--text-tertiary)] border-l border-[var(--border-soft)] pl-1.5">{apiCfg.model}</span>
+        </button>
+        <button onClick={onOpenMCP} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[13px] border border-[var(--border-soft)] hover:bg-[var(--bg-plugin)] transition">
+          <Icon name="plug-zap" size={14} /><span>MCP 连接</span>
+          {mcpStatus && <span className={`ml-1 w-2 h-2 rounded-full ${mcpStatus === 'ok' ? 'bg-emerald-500' : 'bg-slate-300'}`}></span>}
+        </button>
+        <button onClick={onOpenInfo} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[13px] border border-[var(--border-soft)] hover:bg-[var(--bg-plugin)] transition">
+          <Icon name="info" size={14} /><span>说明</span>
+        </button>
+      </div>
+    </header>
+  );
+}
+
+function WeComPane({ customers, activeCustomerId, onSwitchCustomer, switching, messages, onCustomerSend, onQuickMock }) {
+  const scrollRef = useRef(null);
+  const [draft, setDraft] = useState('');
+  const activeCustomer = customers.find(c => c.id === activeCustomerId);
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [messages, switching]);
+  const handleSendCustomer = () => { if (!draft.trim()) return; onCustomerSend(draft.trim()); setDraft(''); };
+  return (
+    <div className="wecom-frame flex-1 min-w-[640px] bg-white rounded-2xl overflow-hidden flex" style={{ height:'788px' }}>
+      <div className="w-14 bg-[var(--bg-wecom-sidebar)] text-white flex flex-col items-center py-4 gap-5">
+        <div className="w-8 h-8 rounded-full bg-slate-600 flex items-center justify-center text-xs font-medium">销</div>
+        <Icon name="message-square" size={20} className="text-white" />
+        <Icon name="users" size={20} className="text-slate-400" />
+        <Icon name="briefcase" size={20} className="text-slate-400" />
+        <Icon name="check-square" size={20} className="text-slate-400" />
+        <div className="flex-1" />
+        <Icon name="settings" size={18} className="text-slate-400" />
+      </div>
+      <div className="w-[220px] bg-[var(--bg-wecom-list)] border-r border-[var(--border-soft)] flex flex-col">
+        <div className="px-3 pt-3 pb-2">
+          <div className="relative">
+            <Icon name="search" size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
+            <input placeholder="搜索" className="w-full pl-7 pr-2 py-1.5 text-[12px] rounded bg-white outline-none border border-[var(--border-softer)]" />
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto thin-scroll">
+          {customers.map(c => (
+            <div key={c.id} onClick={() => !switching && onSwitchCustomer(c.id)}
+              className={`customer-item flex items-center gap-2.5 px-3 py-2.5 border-b border-[var(--border-softer)] ${c.id === activeCustomerId ? 'active' : ''}`}>
+              <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${c.avatarColor} flex items-center justify-center text-white font-medium text-sm shrink-0 relative`}>
+                {c.avatar}
+                {c.unread > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border-2 border-[var(--bg-wecom-list)]">{c.unread}</span>
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-1">
+                  <div className="text-[13px] font-medium truncate">{c.name}</div>
+                  <div className="text-[10px] text-[var(--text-tertiary)] shrink-0">{c.lastTime}</div>
+                </div>
+                <div className="text-[11px] text-[var(--text-tertiary)] truncate mt-0.5">{c.lastHint}</div>
+              </div>
+            </div>
+          ))}
+          <div className="text-[10px] text-[var(--text-tertiary)] text-center py-3">— 共 {customers.length} 位客户 —</div>
+        </div>
+      </div>
+      <div className="flex-1 flex flex-col min-w-0">
+        <div className="bg-[#F5F5F5] border-b border-[var(--border-soft)] px-5 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${activeCustomer.avatarColor} flex items-center justify-center text-white font-medium text-sm`}>{activeCustomer.avatar}</div>
+            <div>
+              <div className="font-medium text-sm">{activeCustomer.name}</div>
+              <div className="text-[11px] text-[var(--text-tertiary)]">企业微信 · {activeCustomer.tags[0]}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 text-[var(--text-tertiary)]">
+            <Icon name="phone" size={16} /> <Icon name="video" size={16} /> <Icon name="more-horizontal" size={16} />
+          </div>
+        </div>
+        <div ref={scrollRef} className="flex-1 wecom-bg px-5 py-4 overflow-y-auto thin-scroll relative">
+          {switching && (
+            <div className="absolute inset-0 bg-white/70 backdrop-blur-sm z-10 flex flex-col items-center justify-center gap-2">
+              <div className="flex gap-1">
+                <span className="w-2 h-2 rounded-full bg-[var(--wecom-blue)] pulse-dot"></span>
+                <span className="w-2 h-2 rounded-full bg-[var(--wecom-blue)] pulse-dot"></span>
+                <span className="w-2 h-2 rounded-full bg-[var(--wecom-blue)] pulse-dot"></span>
+              </div>
+              <div className="text-[12px] text-[var(--text-secondary)]">切换到 {activeCustomer.name} 的会话...</div>
+            </div>
+          )}
+          {messages.length === 0 && !switching && <div className="text-center text-[var(--text-tertiary)] text-xs py-8">暂无消息</div>}
+          {messages.map(m => <MessageBubble key={m.id} message={m} customer={activeCustomer} />)}
+        </div>
+        <div className="border-t border-[var(--border-soft)] bg-white px-4 py-2.5">
+          <div className="text-[11px] text-[var(--text-tertiary)] mb-1.5 flex items-center gap-1.5"><Icon name="zap" size={11} /> 模拟 {activeCustomer.name} 发言</div>
+          <div className="flex flex-wrap gap-1.5 mb-2">
+            {activeCustomer.mockCustomerMsgs.map((m, i) => (
+              <button key={i} onClick={() => onQuickMock(m)} disabled={switching}
+                className="text-[11px] px-2.5 py-1 rounded-full bg-[var(--bg-plugin)] hover:bg-[var(--wecom-blue-soft)] hover:text-[var(--wecom-blue)] text-[var(--text-secondary)] transition border border-[var(--border-softer)] max-w-[280px] truncate disabled:opacity-40">
+                {m.length > 22 ? m.slice(0,22) + '…' : m}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="border-t border-[var(--border-soft)] bg-white px-4 py-3 flex items-center gap-2">
+          <Icon name="smile" size={18} className="text-[var(--text-tertiary)]" />
+          <Icon name="folder" size={18} className="text-[var(--text-tertiary)]" />
+          <input value={draft} onChange={e => setDraft(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleSendCustomer()}
+            placeholder={`以 ${activeCustomer.name} 身份输入消息...`} disabled={switching}
+            className="flex-1 bg-[var(--bg-plugin)] rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--wecom-blue)]/30" />
+          <button onClick={handleSendCustomer} disabled={!draft.trim() || switching} className="btn-primary" style={{ padding:'6px 12px' }}>
+            <Icon name="send" size={13} /> <span>模拟发送</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MessageBubble({ message, customer }) {
+  const isCustomer = message.role === 'customer';
+  if (isCustomer) {
+    return (
+      <div className="flex items-start gap-2 mb-3 anim-in">
+        <div className={`w-8 h-8 rounded-full bg-gradient-to-br ${customer.avatarColor} flex items-center justify-center text-white font-medium text-xs shrink-0`}>{customer.avatar}</div>
+        <div className="bubble-left relative bg-white rounded-lg px-3 py-2 max-w-[70%] shadow-sm">
+          <div className="text-sm whitespace-pre-wrap break-words">{message.content}</div>
+          {message.attachment && <AttachmentPreview type={message.type} name={message.attachment.name} url={message.attachment.url} />}
+          <div className="text-[10px] text-[var(--text-tertiary)] mt-1">{message.time}</div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-start gap-2 mb-3 justify-end anim-in">
+      <div className="bubble-right relative bg-[var(--wechat-green-soft)] rounded-lg px-3 py-2 max-w-[70%] shadow-sm">
+        <div className="text-sm whitespace-pre-wrap break-words">{message.content}</div>
+        {message.attachment && <AttachmentPreview type={message.type} name={message.attachment.name} url={message.attachment.url} />}
+        <div className="text-[10px] text-[var(--text-tertiary)] mt-1 text-right flex items-center justify-end gap-1"><Icon name="check-check" size={10} /> <span>{message.time}</span></div>
+      </div>
+      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[var(--wecom-blue)] to-[#5AA1F0] flex items-center justify-center text-white font-medium text-xs shrink-0">销</div>
+    </div>
+  );
+}
+
+function AttachmentPreview({ type, name, url }) {
+  if (type === 'image') return (
+    <div className="mt-2 rounded-md overflow-hidden border border-[var(--border-softer)]">
+      <div className="w-full aspect-[4/3] bg-gradient-to-br from-slate-100 to-slate-200 flex flex-col items-center justify-center text-[var(--text-tertiary)]">
+        <Icon name="image" size={32} /> <div className="text-[10px] mt-1">{name}</div>
+      </div>
+    </div>
+  );
+  if (type === 'pdf') return (
+    <div className="mt-2 flex items-center gap-2 bg-slate-50 rounded-md px-2.5 py-2 border border-[var(--border-softer)]">
+      <div className="w-8 h-10 bg-rose-500 text-white text-[9px] rounded flex items-center justify-center font-bold">PDF</div>
+      <div className="flex-1 text-[12px]"><div className="truncate">{name}</div><div className="text-[10px] text-[var(--text-tertiary)]">点击下载</div></div>
+    </div>
+  );
+  if (type === 'link') return (
+    <div className="mt-2 flex items-center gap-2 bg-slate-50 rounded-md px-2.5 py-2 border border-[var(--border-softer)]">
+      <Icon name="link" size={14} className="text-[var(--wecom-blue)]" />
+      <div className="flex-1 text-[12px] mono truncate text-[var(--wecom-blue)]">{url}</div>
+    </div>
+  );
+  return null;
+}
+
+function AIPlugin({ activeTab, setActiveTab, aiMode, setAiMode, customer, customerLastMessage, onSendFromPlugin, engine, apiCfg, scripts, setScripts, triggerWorkflow }) {
+  return (
+    <div className="plugin-shell bg-white rounded-2xl overflow-hidden flex flex-col" style={{ width:'355px', height:'788px' }}>
+      <div className="bg-white border-b border-[var(--border-soft)] px-3 py-2 flex items-center justify-between">
+        <div className="flex items-center gap-3 text-[13px]">
+          <span className="font-semibold px-2 py-0.5 rounded bg-slate-800 text-white text-[12px]">AI 插件</span>
+          <span className="text-[var(--text-tertiary)]">企业名片</span>
+          <span className="text-[var(--text-tertiary)]">发起收款</span>
+          <span className="text-[var(--text-tertiary)]">客户转账</span>
+        </div>
+        <Icon name="chevron-down" size={14} className="text-[var(--text-tertiary)]" />
+      </div>
+      <div className="flex border-b border-[var(--border-soft)] bg-white">
+        <div className={`tab-real ${activeTab === 'ai' ? 'active' : ''}`} onClick={() => setActiveTab('ai')}><Icon name="bot" size={16} />AI 助手</div>
+        <div className={`tab-real ${activeTab === 'scripts' ? 'active' : ''}`} onClick={() => setActiveTab('scripts')}><Icon name="message-square-text" size={16} />话术库</div>
+        <div className={`tab-real ${activeTab === 'profile' ? 'active' : ''}`} onClick={() => setActiveTab('profile')}><Icon name="user-round" size={16} />用户画像</div>
+      </div>
+      <div className="flex-1 overflow-hidden bg-[var(--bg-plugin)]">
+        {activeTab === 'ai' && <AIAssistantTab aiMode={aiMode} setAiMode={setAiMode} customer={customer}
+          customerLastMessage={customerLastMessage} onSendFromPlugin={onSendFromPlugin} engine={engine} apiCfg={apiCfg} triggerWorkflow={triggerWorkflow} />}
+        {activeTab === 'scripts' && <ScriptsLibraryTab onSendFromPlugin={onSendFromPlugin} scripts={scripts} setScripts={setScripts} />}
+        {activeTab === 'profile' && <CustomerProfileTab customer={customer} />}
+      </div>
+    </div>
+  );
+}
+
+function AIAssistantTab({ aiMode, setAiMode, customer, customerLastMessage, onSendFromPlugin, engine, apiCfg, triggerWorkflow }) {
+  return (
+    <div className="h-full flex flex-col">
+      <div className="px-3 pt-3 pb-2 bg-white border-b border-[var(--border-softer)]">
+        <div className="text-[11px] text-[var(--text-tertiary)] mb-1.5 flex items-center justify-between">
+          <span className="flex items-center gap-1"><Icon name="toggle-right" size={11} />当前模式</span>
+          <span className="mono text-[10px]">{engine === 'api' ? `API · ${apiCfg.model}` : 'MOCK'}</span>
+        </div>
+        <div className="flex gap-1.5 p-1 bg-[var(--bg-plugin)] rounded-full w-fit">
+          <div className={`mode-pill ${aiMode === 'sales' ? 'active' : 'inactive'}`} onClick={() => setAiMode('sales')}>销售模式</div>
+          <div className={`mode-pill ${aiMode === 'service' ? 'active' : 'inactive'}`} onClick={() => setAiMode('service')}>客服模式</div>
+        </div>
+      </div>
+      {aiMode === 'sales'
+        ? <SalesModeContent customer={customer} customerLastMessage={customerLastMessage} onSendFromPlugin={onSendFromPlugin} engine={engine} apiCfg={apiCfg} triggerWorkflow={triggerWorkflow} />
+        : <ServiceModeContent customer={customer} customerLastMessage={customerLastMessage} onSendFromPlugin={onSendFromPlugin} engine={engine} apiCfg={apiCfg} triggerWorkflow={triggerWorkflow} />}
+    </div>
+  );
+}
+
+function SalesModeContent({ customer, customerLastMessage, onSendFromPlugin, engine, apiCfg, triggerWorkflow }) {
+  const toast = useToast();
+  const [aiReply, setAiReply] = useState('');
+  const [aiReplyLoading, setAiReplyLoading] = useState(false);
+  const [aiReplyError, setAiReplyError] = useState('');
+  const [feedback, setFeedback] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [editBuf, setEditBuf] = useState('');
+  const [iceGroups, setIceGroups] = useState(customer.iceBreakers || []);
+  const [iceGroupIdx, setIceGroupIdx] = useState(0);
+  const [iceLoading, setIceLoading] = useState(false);
+
+  useEffect(() => {
+    setAiReply(''); setAiReplyError(''); setFeedback(null); setEditing(false);
+    setIceGroups(customer.iceBreakers || []); setIceGroupIdx(0);
+  }, [customer.id]);
+
+  const fetchAIReply = useCallback(async (message) => {
+    if (!message) return;
+    triggerWorkflow && triggerWorkflow('ai_reply', 'AI 辅助回复生成');
+    setAiReplyLoading(true); setAiReplyError(''); setFeedback(null); setEditing(false); setAiReply('');
+    try {
+      let text;
+      if (engine === 'mock') {
+        text = await mockReply({ customer, userMsg:message, mode:'sales' });
+      } else {
+        text = await callMiniMaxAPI({
+          system: customer.salesSystemPrompt,
+          messages: [{ role:'user', content:`客户最新消息：${message}` }],
+          cfg: apiCfg,
+        });
+      }
+      setAiReply(text);
+    } catch (e) { setAiReplyError(e.message || '生成失败'); }
+    finally { setAiReplyLoading(false); }
+  }, [engine, apiCfg, customer, triggerWorkflow]);
+
+  useEffect(() => { if (customerLastMessage) fetchAIReply(customerLastMessage); }, [customerLastMessage, fetchAIReply]);
+
+  const regenIceBreakers = async () => {
+    triggerWorkflow && triggerWorkflow('ice_breaker', '破冰话术换一批');
+    setIceLoading(true);
+    try {
+      if (engine === 'mock') {
+        const fresh = await mockIceBreakers(customer);
+        setIceGroups(prev => [...prev, fresh]);
+        setIceGroupIdx(iceGroups.length);
+        toast('已切换到新一组', { type:'success' });
+      } else {
+        const raw = await callMiniMaxAPI({
+          system: `你是"冲鸭教育"销售。基于客户画像生成 3 条破冰话术。客户：${customer.name}，${customer.gender}，${customer.age}岁，${customer.occupation}。标签：${customer.tags.join('、')}。身份：${customer.profile.identity}。痛点：${customer.profile.painPoint}。\n要求：3 条风格不同（兴趣/痛点/福利），各 30-60 字口语化。严格按 JSON 数组返回，不要任何其他文字：["话术1","话术2","话术3"]`,
+          messages: [{ role:'user', content:'请生成 3 条新的破冰话术。' }],
+          cfg: apiCfg,
+        });
+        const match = raw.match(/\[[\s\S]*\]/);
+        if (match) {
+          const arr = JSON.parse(match[0]);
+          if (Array.isArray(arr) && arr.length >= 3) {
+            setIceGroups(prev => [...prev, arr.slice(0,3)]);
+            setIceGroupIdx(prev => prev + 1);
+            toast('已生成新一批话题', { type:'success' });
+            return;
+          }
+        }
+        setIceGroupIdx((iceGroupIdx + 1) % iceGroups.length);
+        toast('解析失败，已切换预设组', { type:'info' });
+      }
+    } catch (e) {
+      setIceGroupIdx((iceGroupIdx + 1) % Math.max(iceGroups.length, 1));
+      toast('API 暂不可用，已切换预设组', { type:'info' });
+    } finally { setIceLoading(false); }
+  };
+
+  const currentBreakers = iceGroups[iceGroupIdx] || iceGroups[0] || [];
+
+  return (
+    <div className="flex-1 overflow-y-auto thin-scroll px-3 py-3 space-y-3">
+      <div className="bg-white rounded-xl border border-[var(--border-softer)] overflow-hidden">
+        <div className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-[var(--wecom-blue-soft)] to-white border-b border-[var(--border-softer)]">
+          <div className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--wecom-blue)]"><Icon name="sparkles" size={12} /> AI 辅助回复</div>
+          <span className="text-[10px] mono text-[var(--text-tertiary)]">客户：{customer.name}</span>
+        </div>
+        <div className="px-3 py-3">
+          {!customerLastMessage && !aiReplyLoading && (
+            <div className="text-[12px] text-[var(--text-tertiary)] italic py-4 text-center">
+              等待客户发送消息...<br/><span className="text-[11px]">（可用左侧"模拟客户发言"触发）</span>
+            </div>
+          )}
+          {customerLastMessage && (
+            <div className="text-[11px] text-[var(--text-tertiary)] mb-2 pb-2 border-b border-[var(--border-softer)]">
+              针对："<span className="text-[var(--text-secondary)]">{customerLastMessage.slice(0, 40)}{customerLastMessage.length > 40 ? '…' : ''}</span>"
+            </div>
+          )}
+          {aiReplyLoading && (
+            <div className="py-2">
+              <div className="h-3 rounded shimmer mb-2"></div>
+              <div className="h-3 rounded shimmer mb-2 w-4/5"></div>
+              <div className="h-3 rounded shimmer w-3/5"></div>
+              <div className="flex items-center gap-1 mt-3 text-[11px] text-[var(--text-tertiary)]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--wecom-blue)] pulse-dot"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--wecom-blue)] pulse-dot"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--wecom-blue)] pulse-dot"></span>
+                <span className="ml-2">{engine === 'api' ? `${apiCfg.model} 思考中...` : 'Mock 生成中...'}</span>
+              </div>
+            </div>
+          )}
+          {aiReplyError && (
+            <div className="text-[12px] text-rose-600 bg-rose-50 px-2.5 py-2 rounded-md">
+              <div className="flex items-center gap-1.5 font-medium mb-1"><Icon name="alert-triangle" size={11} />生成失败</div>
+              <div className="break-all">{aiReplyError}</div>
+            </div>
+          )}
+          {aiReply && !aiReplyLoading && !editing && <div className="text-[13px] text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">{aiReply}</div>}
+          {aiReply && editing && (
+            <textarea value={editBuf} onChange={e => setEditBuf(e.target.value)}
+              className="w-full text-[13px] leading-relaxed p-2 border border-[var(--wecom-blue)] rounded outline-none resize-none focus:ring-2 focus:ring-[var(--wecom-blue)]/30" rows={5} autoFocus />
+          )}
+        </div>
+        {aiReply && !aiReplyLoading && (
+          <div className="flex items-center justify-between px-3 py-2 border-t border-[var(--border-softer)] bg-[var(--bg-plugin)]">
+            <div className="flex items-center gap-0.5">
+              <button onClick={() => setFeedback(feedback === 'good' ? null : 'good')}
+                className={`p-1.5 rounded hover:bg-white transition ${feedback === 'good' ? 'text-emerald-600 bg-white' : 'text-[var(--text-tertiary)]'}`}><Icon name="thumbs-up" size={13} /></button>
+              <button onClick={() => setFeedback(feedback === 'bad' ? null : 'bad')}
+                className={`p-1.5 rounded hover:bg-white transition ${feedback === 'bad' ? 'text-rose-600 bg-white' : 'text-[var(--text-tertiary)]'}`}><Icon name="thumbs-down" size={13} /></button>
+              {!editing
+                ? <button onClick={() => { setEditing(true); setEditBuf(aiReply); }} className="p-1.5 rounded hover:bg-white transition text-[var(--text-tertiary)]"><Icon name="pencil" size={13} /></button>
+                : <button onClick={() => { setAiReply(editBuf); setEditing(false); toast('已保存编辑', { type:'success' }); }} className="p-1.5 rounded hover:bg-white transition text-emerald-600"><Icon name="check" size={13} /></button>}
+              <button onClick={() => customerLastMessage && fetchAIReply(customerLastMessage)} className="p-1.5 rounded hover:bg-white transition text-[var(--text-tertiary)]"><Icon name="refresh-cw" size={13} /></button>
+            </div>
+            <button onClick={() => {
+              onSendFromPlugin({ content: editing ? editBuf : aiReply, type:'text' });
+              toast('已发送到聊天框', { type:'success' }); setEditing(false);
+            }} className="btn-send-inline"><Icon name="send" size={11} />发送</button>
+          </div>
+        )}
+      </div>
+
+      <div className="bg-white rounded-xl border border-[var(--border-softer)] overflow-hidden">
+        <div className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-blue-50 to-white border-b border-[var(--border-softer)]">
+          <div className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--wecom-blue)]"><Icon name="snowflake" size={12} /> 破冰找话题</div>
+          <span className="text-[10px] text-[var(--text-tertiary)] mono">第 {iceGroupIdx + 1} / {iceGroups.length} 组</span>
+        </div>
+        <div className="divide-y divide-[var(--border-softer)]">
+          {currentBreakers.map((s, i) => (
+            <div key={i} className="px-3 py-2.5 flex gap-2">
+              <div className="w-5 h-5 rounded-full bg-[var(--wecom-blue-soft)] text-[var(--wecom-blue)] flex items-center justify-center text-[11px] font-medium shrink-0 mt-0.5">{i + 1}</div>
+              <div className="flex-1">
+                <div className="text-[13px] leading-relaxed text-[var(--text-primary)] mb-1.5">{s}</div>
+                <div className="flex justify-end">
+                  <button onClick={() => { onSendFromPlugin({ content:s, type:'text' }); toast('已发送到聊天框', { type:'success' }); }} className="btn-send-inline"><Icon name="send" size={11} />发送</button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="px-3 py-2 border-t border-[var(--border-softer)] bg-[var(--bg-plugin)] flex justify-center">
+          <button onClick={regenIceBreakers} disabled={iceLoading} className="btn-ghost" style={{ fontSize:12 }}>
+            <Icon name={iceLoading ? 'loader-2' : 'refresh-cw'} size={12} className={iceLoading ? 'animate-spin' : ''} />
+            {iceLoading ? '生成中...' : '换一批'}
+          </button>
+        </div>
+      </div>
+      <div className="text-[10px] text-[var(--text-tertiary)] text-center py-1">销售模式：1 条 AI 辅助回复 + 3 条破冰话题</div>
+    </div>
+  );
+}
+
+/* ========== SERVICE MODE (auto-answer on customer message) ========== */
+
+function ServiceModeContent({ customer, customerLastMessage, onSendFromPlugin, engine, apiCfg, triggerWorkflow }) {
+  const toast = useToast();
+  const [history, setHistory] = useState([]);
+  const [draft, setDraft] = useState('');
+  const [streaming, setStreaming] = useState(false);
+  const scrollRef = useRef(null);
+  const processedRef = useRef(new Set());
+  const historyRef = useRef(history);
+  useEffect(() => { historyRef.current = history; }, [history]);
+
+  useEffect(() => {
+    setHistory([]);
+    processedRef.current = new Set();
+  }, [customer.id]);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [history]);
+
+  const runQuery = useCallback(async (questionText, { replaceAiId, isFromCustomer=false } = {}) => {
+    if (!questionText) return;
+    triggerWorkflow && triggerWorkflow('service', replaceAiId ? '客服重新生成' : '客服回复生成');
+    setStreaming(true);
+    let aiMsgId;
+    if (replaceAiId) {
+      aiMsgId = replaceAiId;
+      setHistory(h => h.map(m => m.id === replaceAiId ? { ...m, content:'', streaming:true, error:false } : m));
+    } else {
+      aiMsgId = uid();
+      setHistory(h => [...h, { id:aiMsgId, role:'assistant', content:'', streaming:true, sourceFromCustomer:isFromCustomer }]);
+    }
+    try {
+      if (engine === 'mock') {
+        const text = await mockReply({ customer, userMsg:questionText, mode:'service' });
+        let built = '';
+        for (const ch of text) {
+          built += ch;
+          setHistory(h => h.map(m => m.id === aiMsgId ? { ...m, content:built } : m));
+          await sleep(14);
+        }
+      } else {
+        const baseHistory = historyRef.current.filter(m => m.id !== aiMsgId && !m.error && m.content);
+        const apiMsgs = baseHistory.map(m => ({ role:m.role, content:m.content }));
+        if (!replaceAiId) apiMsgs.push({ role:'user', content:questionText });
+        await callMiniMaxAPI({
+          system: SYSTEM_PROMPT_SERVICE, messages:apiMsgs, stream:true, cfg:apiCfg,
+          onDelta: (_, fullClean) => {
+            setHistory(h => h.map(m => m.id === aiMsgId ? { ...m, content:fullClean } : m));
+          },
+        });
+      }
+      setHistory(h => h.map(m => m.id === aiMsgId ? { ...m, streaming:false } : m));
+    } catch (e) {
+      setHistory(h => h.map(m => m.id === aiMsgId ? { ...m, content:`[生成失败] ${e.message}`, streaming:false, error:true } : m));
+    } finally { setStreaming(false); }
+  }, [engine, apiCfg, customer, triggerWorkflow]);
+
+  // Auto-answer latest customer message
+  useEffect(() => {
+    if (!customerLastMessage) return;
+    // Use message content as unique key (customerLastMessage updates when new customer msg arrives)
+    const key = customerLastMessage;
+    if (processedRef.current.has(key)) return;
+    processedRef.current.add(key);
+    // add user bubble + start streaming
+    setHistory(h => [...h, { id:uid(), role:'user', content:customerLastMessage, sourceFromCustomer:true }]);
+    // give state a beat then run
+    setTimeout(() => runQuery(customerLastMessage, { isFromCustomer:true }), 60);
+  }, [customerLastMessage, runQuery]);
+
+  const ask = async () => {
+    if (!draft.trim() || streaming) return;
+    const q = draft.trim();
+    setDraft('');
+    setHistory(h => [...h, { id:uid(), role:'user', content:q }]);
+    setTimeout(() => runQuery(q), 40);
+  };
+
+  const regenAi = (aiId) => {
+    const h = historyRef.current;
+    const idx = h.findIndex(m => m.id === aiId);
+    if (idx === -1) return;
+    let userQ = '';
+    for (let i = idx - 1; i >= 0; i--) {
+      if (h[i].role === 'user') { userQ = h[i].content; break; }
+    }
+    if (userQ) runQuery(userQ, { replaceAiId:aiId });
+  };
+
+  const commitEdit = (aiId, newContent) => {
+    setHistory(h => h.map(m => m.id === aiId ? { ...m, content:newContent } : m));
+    toast('已保存编辑', { type:'success' });
+  };
+
+  return (
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto thin-scroll px-3 py-3 space-y-3">
+        {history.length === 0 && (
+          <div className="text-center text-[12px] text-[var(--text-tertiary)] py-8">
+            <Icon name="headphones" size={22} className="mx-auto mb-2 opacity-60" />
+            <div>客服模式已就绪</div>
+            <div className="text-[11px] mt-1">收到客户消息将自动生成答复，也可手动提问</div>
+          </div>
+        )}
+        {history.map(m => (
+          <ServiceMessageItem key={m.id} msg={m}
+            onSend={(content) => { onSendFromPlugin({ content, type:'text' }); toast('已发送到聊天框', { type:'success' }); }}
+            onRegen={() => regenAi(m.id)}
+            onCommitEdit={(newC) => commitEdit(m.id, newC)} />
+        ))}
+      </div>
+      <div className="border-t border-[var(--border-softer)] bg-white px-3 py-2.5">
+        <div className="flex gap-2 items-end">
+          <textarea value={draft} onChange={e => setDraft(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } }}
+            placeholder="手动提问（客户发消息会自动触发）..." disabled={streaming} rows={2}
+            className="flex-1 text-[13px] px-2.5 py-1.5 rounded-lg border border-[var(--border-softer)] outline-none focus:border-[var(--wecom-blue)] resize-none" />
+          <button onClick={ask} disabled={!draft.trim() || streaming} className="btn-primary h-[34px]">
+            <Icon name={streaming ? 'loader-2' : 'send'} size={13} className={streaming ? 'animate-spin' : ''} />
+          </button>
+        </div>
+        <div className="text-[10px] text-[var(--text-tertiary)] mt-1 flex items-center gap-1">
+          <Icon name="info" size={10} />流式多轮 · {engine === 'api' ? apiCfg.model : 'Mock'} · 自动抓取客户发言
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ServiceMessageItem({ msg, onSend, onRegen, onCommitEdit }) {
+  const [feedback, setFeedback] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [editBuf, setEditBuf] = useState('');
+
+  if (msg.role === 'user') {
+    return (
+      <div className="flex gap-2">
+        <div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-[10px] shrink-0">
+          <Icon name="user" size={11} className="text-slate-600" />
+        </div>
+        <div className="flex-1">
+          <div className="bg-slate-100 rounded-lg px-2.5 py-1.5 text-[13px]">{msg.content}</div>
+          {msg.sourceFromCustomer && <div className="text-[10px] text-[var(--text-tertiary)] mt-0.5 flex items-center gap-1"><Icon name="arrow-left" size={9} />来自客户发言</div>}
+        </div>
+      </div>
+    );
+  }
+
+  const startEdit = () => { setEditBuf(msg.content); setEditing(true); };
+  const saveEdit = () => { onCommitEdit(editBuf); setEditing(false); };
+
+  return (
+    <div className="flex gap-2">
+      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[var(--wecom-blue)] to-[#5AA1F0] flex items-center justify-center shrink-0">
+        <Icon name="bot" size={11} className="text-white" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className={`bg-white border ${msg.error ? 'border-rose-200' : 'border-[var(--border-softer)]'} rounded-lg px-2.5 py-2`}>
+          {!editing
+            ? <div className="text-[13px] leading-relaxed whitespace-pre-wrap text-[var(--text-primary)]">{msg.content}{msg.streaming && <span className="typing-cursor"></span>}</div>
+            : <textarea value={editBuf} onChange={e => setEditBuf(e.target.value)} autoFocus rows={Math.min(8, Math.max(3, editBuf.split('\n').length + 1))}
+                className="w-full text-[13px] leading-relaxed p-1.5 border border-[var(--wecom-blue)] rounded outline-none resize-none focus:ring-2 focus:ring-[var(--wecom-blue)]/30" />}
+        </div>
+        {!msg.streaming && msg.content && !msg.error && (
+          <div className="flex items-center justify-between mt-1.5 px-1">
+            <div className="flex items-center gap-0.5">
+              {!editing && <>
+                <button onClick={() => setFeedback(feedback === 'good' ? null : 'good')}
+                  className={`p-1 rounded hover:bg-slate-100 ${feedback === 'good' ? 'text-emerald-600' : 'text-[var(--text-tertiary)]'}`}><Icon name="thumbs-up" size={11} /></button>
+                <button onClick={() => setFeedback(feedback === 'bad' ? null : 'bad')}
+                  className={`p-1 rounded hover:bg-slate-100 ${feedback === 'bad' ? 'text-rose-600' : 'text-[var(--text-tertiary)]'}`}><Icon name="thumbs-down" size={11} /></button>
+                <button onClick={startEdit} className="p-1 rounded hover:bg-slate-100 text-[var(--text-tertiary)]" title="编辑"><Icon name="pencil" size={11} /></button>
+                <button onClick={onRegen} className="p-1 rounded hover:bg-slate-100 text-[var(--text-tertiary)]" title="重新生成"><Icon name="refresh-cw" size={11} /></button>
+              </>}
+              {editing && <>
+                <button onClick={saveEdit} className="p-1 rounded hover:bg-emerald-100 text-emerald-600"><Icon name="check" size={12} /></button>
+                <button onClick={() => setEditing(false)} className="p-1 rounded hover:bg-slate-100 text-[var(--text-tertiary)]"><Icon name="x" size={12} /></button>
+              </>}
+            </div>
+            <button onClick={() => onSend(editing ? editBuf : msg.content)} className="btn-send-inline"><Icon name="send" size={10} />发送</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ========== SCRIPTS LIBRARY (with upload) ========== */
+
+function ScriptsLibraryTab({ onSendFromPlugin, scripts, setScripts }) {
+  const toast = useToast();
+  const [keyword, setKeyword] = useState('');
+  const [selectedTags, setSelectedTags] = useState([]);
+  const [uploadOpen, setUploadOpen] = useState(false);
+
+  const allTags = useMemo(() => {
+    const s = new Set();
+    scripts.forEach(c => s.add(c.tag));
+    ['公司品牌','进阶邀约','效果好','学员成果'].forEach(t => s.add(t));
+    return Array.from(s);
+  }, [scripts]);
+
+  const filtered = useMemo(() => {
+    return scripts.map(cat => ({
+      ...cat,
+      items: cat.items.filter(it => {
+        if (keyword && !it.content.toLowerCase().includes(keyword.toLowerCase())) return false;
+        if (selectedTags.length && !selectedTags.includes(cat.tag)) return false;
+        return true;
+      }),
+    })).filter(cat => cat.items.length > 0);
+  }, [keyword, selectedTags, scripts]);
+
+  const handleSendItem = (item) => {
+    onSendFromPlugin({
+      content: item.content, type: item.type,
+      attachment: (item.type === 'image' || item.type === 'pdf') ? { name:item.attachmentName }
+                : item.type === 'link' ? { url:item.attachmentUrl, name:item.content } : null,
+    });
+    toast('已发送到聊天框', { type:'success' });
+  };
+
+  return (
+    <div className="h-full flex flex-col">
+      <div className="px-3 pt-3 pb-2 bg-white border-b border-[var(--border-softer)]">
+        <div className="relative">
+          <Icon name="search" size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
+          <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="搜索话术 / 文件关键词:"
+            className="w-full pl-8 pr-2.5 py-1.5 text-[13px] rounded-md bg-[var(--bg-plugin)] outline-none focus:ring-2 focus:ring-[var(--wecom-blue)]/30" />
+        </div>
+        <div className="flex flex-wrap gap-1.5 mt-2">
+          {allTags.map(t => (
+            <button key={t} onClick={() => setSelectedTags(ts => ts.includes(t) ? ts.filter(x => x !== t) : [...ts, t])}
+              className={`text-[11px] px-2 py-1 rounded border transition truncate ${
+                selectedTags.includes(t) ? 'bg-[var(--wecom-blue)] text-white border-[var(--wecom-blue)]'
+                : 'bg-[var(--wecom-blue-soft)] text-[var(--wecom-blue)] border-transparent hover:border-[var(--wecom-blue)]/40'
+              }`}>{t}</button>
+          ))}
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto thin-scroll px-3 py-2 space-y-3">
+        {filtered.length === 0 && <div className="text-center py-8 text-[12px] text-[var(--text-tertiary)]">无匹配话术</div>}
+        {filtered.map(cat => (
+          <div key={cat.id} className="bg-white rounded-xl border border-[var(--border-softer)] overflow-hidden">
+            <div className="flex items-center justify-between px-3 py-2 bg-[var(--wecom-blue-soft)]/40 border-b border-[var(--border-softer)]">
+              <div className="flex items-center gap-1.5">
+                <Icon name="chevron-down" size={12} className="text-[var(--wecom-blue)]" />
+                <span className="text-[12px] font-medium text-[var(--wecom-blue)]">{cat.category}</span>
+                <span className="text-[10px] text-[var(--text-tertiary)]">· {cat.tag}</span>
+              </div>
+              <Icon name="square-pen" size={13} className="text-[var(--text-tertiary)]" />
+            </div>
+            <div className="divide-y divide-[var(--border-softer)]">
+              {cat.items.map(item => (
+                <div key={item.id} className="px-3 py-2 flex items-start gap-2">
+                  {item.type !== 'text' && (
+                    <span className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded mt-0.5 ${
+                      item.type === 'image' ? 'bg-blue-100 text-blue-700' :
+                      item.type === 'pdf' ? 'bg-rose-100 text-rose-700' :
+                      item.type === 'link' ? 'bg-emerald-100 text-emerald-700' : ''
+                    }`}>{item.type === 'image' ? '图片' : item.type === 'pdf' ? 'pdf' : '链接'}</span>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[12.5px] leading-relaxed text-[var(--text-primary)] line-clamp-2">{item.content}</div>
+                    {item.attachmentName && <div className="text-[10px] text-[var(--text-tertiary)] mt-0.5 mono truncate">📎 {item.attachmentName}</div>}
+                    {item.attachmentUrl && <div className="text-[10px] text-[var(--wecom-blue)] mt-0.5 mono truncate">{item.attachmentUrl}</div>}
+                    <div className="flex justify-end mt-1.5">
+                      <button onClick={() => handleSendItem(item)} className="btn-send-inline"><Icon name="send" size={10} />发送</button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-[var(--border-softer)] bg-white px-3 py-2 flex items-center justify-between">
+        <div className="text-[11px] text-[var(--text-tertiary)]">{scripts.reduce((n, c) => n + c.items.length, 0)} 条话术 · {scripts.length} 个分类</div>
+        <div className="flex items-center gap-1">
+          <button onClick={() => setUploadOpen(true)} className="btn-ghost" style={{ fontSize:12 }}>
+            <Icon name="upload-cloud" size={13} />上传话术
+          </button>
+          <button onClick={() => toast('分类管理 (Demo)', { type:'info' })} className="p-1.5 rounded hover:bg-[var(--bg-plugin)] text-[var(--text-tertiary)]" title="新建分类"><Icon name="folder-plus" size={15} /></button>
+          <button onClick={() => toast('话术库设置 (Demo)', { type:'info' })} className="p-1.5 rounded hover:bg-[var(--bg-plugin)] text-[var(--text-tertiary)]" title="设置"><Icon name="settings" size={15} /></button>
+        </div>
+      </div>
+      <ScriptsUploadModal open={uploadOpen} onClose={() => setUploadOpen(false)}
+        scripts={scripts} setScripts={setScripts}
+        onSuccess={(n) => toast(`已成功添加 ${n} 条话术`, { type:'success' })} />
+    </div>
+  );
+}
+
+function ScriptsUploadModal({ open, onClose, scripts, setScripts, onSuccess }) {
+  const [mode, setMode] = useState('single'); // 'single' | 'batch' | 'file'
+  const [category, setCategory] = useState(scripts[0]?.category || '专业');
+  const [tag, setTag] = useState('进阶邀约');
+  const [itemType, setItemType] = useState('text');
+  const [content, setContent] = useState('');
+  const [attachmentName, setAttachmentName] = useState('');
+  const [attachmentUrl, setAttachmentUrl] = useState('');
+  const [batchText, setBatchText] = useState('');
+  const [dropping, setDropping] = useState(false);
+  const fileInputRef = useRef(null);
+
+  useEffect(() => { if (open) { setContent(''); setAttachmentName(''); setAttachmentUrl(''); setBatchText(''); setMode('single'); } }, [open]);
+  if (!open) return null;
+
+  const addToLibrary = (newItems, cat, t) => {
+    setScripts(prev => {
+      const existing = prev.find(c => c.category === cat && c.tag === t);
+      if (existing) {
+        return prev.map(c => c === existing ? { ...c, items:[...c.items, ...newItems] } : c);
+      }
+      return [...prev, { id:`cat-${uid()}`, category:cat, tag:t, items:newItems }];
+    });
+  };
+
+  const handleSingleSubmit = () => {
+    if (!content.trim()) return;
+    const item = { id:`s${uid()}`, type:itemType, content:content.trim() };
+    if (itemType === 'image' || itemType === 'pdf') item.attachmentName = attachmentName.trim() || '附件';
+    if (itemType === 'link') item.attachmentUrl = attachmentUrl.trim() || 'https://';
+    addToLibrary([item], category, tag);
+    onSuccess(1); onClose();
+  };
+
+  const handleBatchSubmit = () => {
+    const lines = batchText.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) return;
+    const items = lines.map(l => ({ id:`s${uid()}`, type:'text', content:l }));
+    addToLibrary(items, category, tag);
+    onSuccess(items.length); onClose();
+  };
+
+  const handleFileUpload = (files) => {
+    const arr = Array.from(files);
+    if (arr.length === 0) return;
+    const items = arr.map(f => {
+      const isImg = /\.(jpg|jpeg|png|gif|webp)$/i.test(f.name);
+      const isPdf = /\.pdf$/i.test(f.name);
+      return {
+        id: `s${uid()}`,
+        type: isImg ? 'image' : isPdf ? 'pdf' : 'text',
+        content: isImg ? `图片素材：${f.name}` : isPdf ? `文档素材：${f.name}` : f.name,
+        attachmentName: f.name,
+      };
+    });
+    addToLibrary(items, category, tag);
+    onSuccess(items.length); onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 anim-in">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto thin-scroll">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-softer)]">
+          <div className="flex items-center gap-2"><Icon name="upload-cloud" size={18} className="text-[var(--wecom-blue)]" /><h3 className="text-[16px] font-semibold">上传话术</h3></div>
+          <button onClick={onClose}><Icon name="x" size={18} className="text-[var(--text-tertiary)]" /></button>
+        </div>
+        <div className="px-6 py-4 space-y-4">
+          <div className="flex gap-1 p-1 bg-[var(--bg-plugin)] rounded-lg">
+            <button onClick={() => setMode('single')} className={`flex-1 py-1.5 rounded-md text-[12px] font-medium transition ${mode === 'single' ? 'bg-white shadow text-[var(--wecom-blue)]' : 'text-[var(--text-secondary)]'}`}>单条添加</button>
+            <button onClick={() => setMode('batch')} className={`flex-1 py-1.5 rounded-md text-[12px] font-medium transition ${mode === 'batch' ? 'bg-white shadow text-[var(--wecom-blue)]' : 'text-[var(--text-secondary)]'}`}>批量（每行一条）</button>
+            <button onClick={() => setMode('file')} className={`flex-1 py-1.5 rounded-md text-[12px] font-medium transition ${mode === 'file' ? 'bg-white shadow text-[var(--wecom-blue)]' : 'text-[var(--text-secondary)]'}`}>文件/素材</button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-[11px] text-[var(--text-tertiary)] mb-1 block">分类</label>
+              <input value={category} onChange={e => setCategory(e.target.value)} placeholder="专业"
+                className="w-full px-2.5 py-1.5 text-[13px] rounded-md border border-[var(--border-soft)] outline-none focus:border-[var(--wecom-blue)]" />
+            </div>
+            <div>
+              <label className="text-[11px] text-[var(--text-tertiary)] mb-1 block">标签</label>
+              <input value={tag} onChange={e => setTag(e.target.value)} placeholder="进阶邀约"
+                className="w-full px-2.5 py-1.5 text-[13px] rounded-md border border-[var(--border-soft)] outline-none focus:border-[var(--wecom-blue)]" />
+            </div>
+          </div>
+          {mode === 'single' && (
+            <>
+              <div>
+                <label className="text-[11px] text-[var(--text-tertiary)] mb-1 block">类型</label>
+                <div className="flex gap-1.5">
+                  {[['text','文字'],['image','图片'],['pdf','PDF'],['link','链接']].map(([v, l]) => (
+                    <button key={v} onClick={() => setItemType(v)}
+                      className={`text-[12px] px-2.5 py-1 rounded border transition ${itemType === v ? 'bg-[var(--wecom-blue)] text-white border-[var(--wecom-blue)]' : 'bg-white border-[var(--border-soft)] text-[var(--text-secondary)]'}`}>{l}</button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="text-[11px] text-[var(--text-tertiary)] mb-1 block">话术文本</label>
+                <textarea value={content} onChange={e => setContent(e.target.value)} rows={4}
+                  placeholder="输入话术内容..."
+                  className="w-full px-2.5 py-1.5 text-[13px] rounded-md border border-[var(--border-soft)] outline-none focus:border-[var(--wecom-blue)] resize-none" />
+              </div>
+              {(itemType === 'image' || itemType === 'pdf') && (
+                <div>
+                  <label className="text-[11px] text-[var(--text-tertiary)] mb-1 block">附件名称</label>
+                  <input value={attachmentName} onChange={e => setAttachmentName(e.target.value)} placeholder="课程海报.jpg"
+                    className="w-full px-2.5 py-1.5 text-[13px] rounded-md border border-[var(--border-soft)] outline-none focus:border-[var(--wecom-blue)] mono" />
+                </div>
+              )}
+              {itemType === 'link' && (
+                <div>
+                  <label className="text-[11px] text-[var(--text-tertiary)] mb-1 block">链接 URL</label>
+                  <input value={attachmentUrl} onChange={e => setAttachmentUrl(e.target.value)} placeholder="https://..."
+                    className="w-full px-2.5 py-1.5 text-[13px] rounded-md border border-[var(--border-soft)] outline-none focus:border-[var(--wecom-blue)] mono" />
+                </div>
+              )}
+            </>
+          )}
+          {mode === 'batch' && (
+            <div>
+              <label className="text-[11px] text-[var(--text-tertiary)] mb-1 block">每行一条话术，自动批量添加为文字类型</label>
+              <textarea value={batchText} onChange={e => setBatchText(e.target.value)} rows={8}
+                placeholder={'同学你好～\n我们有免费试听课哦...\n...'}
+                className="w-full px-2.5 py-1.5 text-[13px] rounded-md border border-[var(--border-soft)] outline-none focus:border-[var(--wecom-blue)] resize-none mono" />
+              <div className="text-[10px] text-[var(--text-tertiary)] mt-1">检测到 {batchText.split('\n').filter(l => l.trim()).length} 条</div>
+            </div>
+          )}
+          {mode === 'file' && (
+            <div>
+              <input type="file" multiple ref={fileInputRef} onChange={e => handleFileUpload(e.target.files)} className="hidden"
+                accept="image/*,.pdf,.doc,.docx,.txt" />
+              <div onClick={() => fileInputRef.current?.click()}
+                onDragOver={e => { e.preventDefault(); setDropping(true); }}
+                onDragLeave={() => setDropping(false)}
+                onDrop={e => { e.preventDefault(); setDropping(false); handleFileUpload(e.dataTransfer.files); }}
+                className={`dashed-border rounded-xl py-10 px-4 text-center cursor-pointer transition ${dropping ? 'bg-[var(--wecom-blue-soft)] border-[var(--wecom-blue)]' : 'bg-[var(--bg-plugin)]'}`}>
+                <Icon name="upload-cloud" size={28} className="mx-auto text-[var(--text-tertiary)] mb-2" />
+                <div className="text-[13px] text-[var(--text-secondary)]">点击或拖拽文件到此处上传</div>
+                <div className="text-[11px] text-[var(--text-tertiary)] mt-1">支持图片 / PDF / Word / TXT，可多选</div>
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="px-6 py-3 border-t border-[var(--border-softer)] flex justify-end gap-2 bg-[var(--bg-plugin)] rounded-b-2xl">
+          <button onClick={onClose} className="btn-ghost px-3 py-1.5 border border-[var(--border-soft)] rounded-md">取消</button>
+          {mode === 'single' && <button onClick={handleSingleSubmit} disabled={!content.trim()} className="btn-primary">保存</button>}
+          {mode === 'batch' && <button onClick={handleBatchSubmit} disabled={!batchText.trim()} className="btn-primary">批量保存</button>}
+          {mode === 'file' && <button onClick={() => fileInputRef.current?.click()} className="btn-primary"><Icon name="plus" size={12} />选择文件</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ========== PROFILE ========== */
+
+function CustomerProfileTab({ customer }) {
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = () => { setRefreshing(true); setTimeout(() => setRefreshing(false), 900); };
+  return (
+    <div className="h-full flex flex-col">
+      <div className="bg-white px-4 pt-4 pb-3 border-b border-[var(--border-softer)]">
+        <div className="flex items-center gap-3">
+          <div className={`w-14 h-14 rounded-full bg-gradient-to-br ${customer.avatarColor} flex items-center justify-center text-white font-medium text-lg`}>{customer.avatar}</div>
+          <div className="flex-1">
+            <div className="font-semibold text-base">{customer.name}</div>
+            <div className="text-[11px] text-[var(--text-tertiary)] mono">UserID: {customer.userId}</div>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-1.5 mt-3">
+          {customer.tags.map(t => <span key={t} className="tag-chip">{t}</span>)}
+          <span className="text-[11px] px-2 py-1 rounded-full dashed-border text-[var(--text-tertiary)] cursor-pointer">+ 标签</span>
+        </div>
+      </div>
+      <div className="bg-white px-4 py-2 flex items-center justify-between border-b border-[var(--border-softer)]">
+        <div className="text-[14px] font-medium">跟进记录</div>
+        <button onClick={refresh} disabled={refreshing} className="btn-ghost" style={{ fontSize:12 }}>
+          <Icon name={refreshing ? 'loader-2' : 'refresh-cw'} size={12} className={refreshing ? 'animate-spin' : ''} />
+          {refreshing ? '更新中' : '更新'}
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto thin-scroll px-4 py-3 bg-white">
+        {refreshing && (
+          <div className="space-y-2 mb-4">
+            <div className="h-3 rounded shimmer"></div>
+            <div className="h-3 rounded shimmer w-5/6"></div>
+            <div className="h-3 rounded shimmer w-3/4"></div>
+          </div>
+        )}
+        {!refreshing && (
+          <div className="space-y-5">
+            <section>
+              <div className="text-[13px] font-semibold text-[var(--wecom-blue)] mb-2 flex items-center gap-1.5"><Icon name="user-round" size={13} />用户画像</div>
+              <div className="space-y-1.5 text-[13px] leading-relaxed">
+                <div><span className="text-[var(--text-tertiary)]">身份：</span>{customer.profile.identity}</div>
+                <div><span className="text-[var(--text-tertiary)]">痛点：</span>{customer.profile.painPoint}</div>
+                <div><span className="text-[var(--text-tertiary)]">预算：</span>{customer.profile.budget}</div>
+              </div>
+            </section>
+            <section>
+              <div className="text-[13px] font-semibold text-[var(--wecom-blue)] mb-2 flex items-center gap-1.5"><Icon name="message-circle" size={13} />沟通摘要</div>
+              <div className="space-y-2 text-[13px] leading-relaxed">
+                <div><div className="text-[var(--text-tertiary)] text-[12px] mb-0.5">已做动作</div>{customer.communicationSummary.actionsDone}</div>
+                <div><div className="text-[var(--text-tertiary)] text-[12px] mb-0.5">核心抗拒</div>{customer.communicationSummary.coreResistance}</div>
+                <div><div className="text-[var(--text-tertiary)] text-[12px] mb-0.5">异议处理</div>{customer.communicationSummary.objectionHandling}</div>
+              </div>
+            </section>
+            <section>
+              <div className="text-[13px] font-semibold text-[var(--wecom-blue)] mb-2 flex items-center gap-1.5"><Icon name="target" size={13} />下一步计划</div>
+              <div className="space-y-2 text-[13px] leading-relaxed">
+                <div><div className="text-[var(--text-tertiary)] text-[12px] mb-0.5">动作</div>{customer.nextPlan.action}</div>
+                <div><div className="text-[var(--text-tertiary)] text-[12px] mb-0.5">备注</div>{customer.nextPlan.note}</div>
+              </div>
+            </section>
+            <section>
+              <div className="text-[13px] font-semibold text-[var(--wecom-blue)] mb-2 flex items-center gap-1.5"><Icon name="history" size={13} />历史记录</div>
+              <div className="space-y-2.5">
+                {customer.followUpHistory.map((h, i) => (
+                  <div key={i} className="flex gap-2.5">
+                    <div className="flex flex-col items-center shrink-0">
+                      <div className="w-2 h-2 rounded-full bg-[var(--wecom-blue)] mt-1.5"></div>
+                      {i < customer.followUpHistory.length - 1 && <div className="w-px flex-1 bg-[var(--border-soft)] mt-1"></div>}
+                    </div>
+                    <div className="flex-1 pb-1">
+                      <div className="text-[11px] text-[var(--text-tertiary)] mono">{h.date}</div>
+                      <div className="text-[13px] leading-relaxed">{h.event}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+            <div className="text-[10px] text-[var(--text-tertiary)] text-center py-2">— 已显示全部记录 —</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ========== DASHBOARD (后台信息看板) ========== */
+
+// 工作流定义 - 与 AI 助手各种操作联动
+const WORKFLOWS = {
+  ai_reply: {
+    title: 'AI 辅助回复 工作流',
+    desc: '客户消息 → 意图识别 → RAG 检索 → 大模型生成 → 输出',
+    nodes: [
+      { id:'n1', icon:'message-circle', type:'input',    name:'客户消息输入',   sub:'抓取客户最新消息',  latency:'28ms',  color:'#2B7DE5' },
+      { id:'n2', icon:'git-branch',     type:'branch',   name:'意图识别',      sub:'短链路 · 置信度 87%', latency:'42ms',  color:'#7A5AF8' },
+      { id:'n3', icon:'library',        type:'knowledge',name:'知识库 RAG',    sub:'命中 SOP#3 · 0.82',  latency:'156ms', color:'#FB923C' },
+      { id:'n4', icon:'sparkles',       type:'llm',      name:'大模型生成',    sub:'MiniMax-M2.7',       latency:'892ms', color:'#10B981' },
+      { id:'n5', icon:'check-circle-2', type:'output',   name:'输出回复',      sub:'已生成 86 字',       latency:'1.1s',  color:'#2B7DE5' },
+    ],
+  },
+  ice_breaker: {
+    title: '破冰找话题 工作流',
+    desc: '用户画像 → SOP 匹配 → 并行 LLM → 缓存 9 条',
+    nodes: [
+      { id:'n1', icon:'user-round',   type:'input',     name:'用户画像读取', sub:'标签 7 个 / 兴趣点', latency:'142ms', color:'#2B7DE5' },
+      { id:'n2', icon:'book-open',    type:'knowledge', name:'SOP 匹配',     sub:'相似度 0.91',       latency:'89ms',  color:'#FB923C' },
+      { id:'n3', icon:'zap',          type:'llm',       name:'并行生成 3 条', sub:'MiniMax · 温度 1.1', latency:'1.2s',  color:'#10B981' },
+      { id:'n4', icon:'database',     type:'output',    name:'缓存 9 条话术', sub:'3 展示 + 6 备用',    latency:'12ms',  color:'#2B7DE5' },
+    ],
+  },
+  profile: {
+    title: '用户画像 工作流',
+    desc: '对话历史 → 关键信息抽取 → 标签归类',
+    nodes: [
+      { id:'n1', icon:'message-square-text', type:'input',     name:'对话历史',   sub:'最近 12 轮',       latency:'28ms',  color:'#2B7DE5' },
+      { id:'n2', icon:'search',              type:'llm',       name:'关键信息抽取', sub:'抽取 5 个标签 · 置信 0.88', latency:'156ms', color:'#10B981' },
+      { id:'n3', icon:'tag',                 type:'output',    name:'标签归类输出', sub:'结构化 JSON',     latency:'38ms',  color:'#2B7DE5' },
+    ],
+  },
+  service: {
+    title: '客服对话 工作流',
+    desc: '客服模式为流式多轮,不单独呈现工作流',
+    nodes: [
+      { id:'n1', icon:'message-circle', type:'input',  name:'用户提问',  sub:'多轮上下文拼接',  latency:'22ms',  color:'#2B7DE5' },
+      { id:'n2', icon:'library',        type:'knowledge', name:'知识库检索', sub:'Top-K 3',     latency:'188ms', color:'#FB923C' },
+      { id:'n3', icon:'sparkles',       type:'llm',    name:'流式生成',  sub:'MiniMax · SSE', latency:'streaming', color:'#10B981' },
+    ],
+  },
+};
+
+// 节点图标色映射
+const NODE_TYPE_STYLE = {
+  input:     { bg:'bg-blue-50',   border:'border-blue-200',  iconBg:'bg-blue-500',   label:'输入' },
+  branch:    { bg:'bg-violet-50', border:'border-violet-200',iconBg:'bg-violet-500', label:'判断' },
+  knowledge: { bg:'bg-orange-50', border:'border-orange-200',iconBg:'bg-orange-500', label:'知识库' },
+  llm:       { bg:'bg-emerald-50',border:'border-emerald-200',iconBg:'bg-emerald-500',label:'大模型' },
+  output:    { bg:'bg-sky-50',    border:'border-sky-200',   iconBg:'bg-sky-500',    label:'输出' },
+};
+
+// 迷你折线 SVG 图
+function Sparkline({ data, color='#2B7DE5', width=140, height=40 }) {
+  if (!data || data.length < 2) return null;
+  const max = Math.max(...data), min = Math.min(...data);
+  const range = max - min || 1;
+  const step = width / (data.length - 1);
+  const points = data.map((v, i) => `${i * step},${height - ((v - min) / range) * (height - 4) - 2}`).join(' ');
+  const areaPoints = `0,${height} ${points} ${width},${height}`;
+  const gradId = `spark-grad-${color.replace('#','')}`;
+  return (
+    <svg width={width} height={height} className="block">
+      <defs>
+        <linearGradient id={gradId} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.3"/>
+          <stop offset="100%" stopColor={color} stopOpacity="0"/>
+        </linearGradient>
+      </defs>
+      <polygon points={areaPoints} fill={`url(#${gradId})`} />
+      <polyline points={points} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+      {data.map((v, i) => i === data.length - 1 ? (
+        <circle key={i} cx={i * step} cy={height - ((v - min) / range) * (height - 4) - 2} r="2.5" fill={color} />
+      ) : null)}
+    </svg>
+  );
+}
+
+// 迷你饼图（扇形）
+function DonutChart({ segments, size=96 }) {
+  const total = segments.reduce((s, x) => s + x.value, 0);
+  let offset = 0;
+  const cx = size / 2, cy = size / 2, r = size / 2 - 6;
+  const paths = segments.map((seg, i) => {
+    const frac = seg.value / total;
+    const startAngle = offset * 2 * Math.PI - Math.PI / 2;
+    const endAngle = (offset + frac) * 2 * Math.PI - Math.PI / 2;
+    offset += frac;
+    const x1 = cx + r * Math.cos(startAngle);
+    const y1 = cy + r * Math.sin(startAngle);
+    const x2 = cx + r * Math.cos(endAngle);
+    const y2 = cy + r * Math.sin(endAngle);
+    const large = frac > 0.5 ? 1 : 0;
+    return <path key={i} d={`M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`} fill={seg.color} />;
+  });
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      {paths}
+      <circle cx={cx} cy={cy} r={r * 0.58} fill="white" />
+      <text x={cx} y={cy - 2} textAnchor="middle" fontSize="14" fontWeight="600" fill="#1F1F23">{total}</text>
+      <text x={cx} y={cy + 11} textAnchor="middle" fontSize="9" fill="#9CA3AF">总数</text>
+    </svg>
+  );
+}
+
+// KPI 卡片
+function KPICard({ icon, iconColor, label, value, unit, trend, trendValue, sparkline, sparkColor }) {
+  return (
+    <div className="bg-white rounded-lg border border-[var(--border-softer)] px-3 py-2.5 flex flex-col gap-1 min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] truncate">
+          <span className={`w-5 h-5 rounded-md flex items-center justify-center ${iconColor}`}>
+            <Icon name={icon} size={11} className="text-white" />
+          </span>
+          <span className="truncate">{label}</span>
+        </div>
+        <span className="text-[9px] mono text-[var(--text-tertiary)] bg-slate-100 px-1 rounded">MOCK</span>
+      </div>
+      <div className="flex items-end justify-between gap-2">
+        <div className="flex items-baseline gap-1">
+          <span className="text-[22px] font-semibold text-[var(--text-primary)] leading-none">{value}</span>
+          {unit && <span className="text-[11px] text-[var(--text-tertiary)]">{unit}</span>}
+        </div>
+        {sparkline && <Sparkline data={sparkline} color={sparkColor || '#2B7DE5'} width={70} height={24} />}
+      </div>
+      {trend && (
+        <div className="flex items-center gap-1 text-[10px]">
+          <Icon name={trend === 'up' ? 'trending-up' : trend === 'down' ? 'trending-down' : 'minus'}
+            size={10}
+            className={trend === 'up' ? 'text-emerald-600' : trend === 'down' ? 'text-rose-500' : 'text-slate-400'} />
+          <span className={trend === 'up' ? 'text-emerald-600' : trend === 'down' ? 'text-rose-500' : 'text-slate-500'}>
+            {trendValue}
+          </span>
+          <span className="text-[var(--text-tertiary)]">vs 上周</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// 销售模式看板
+function SalesDashboard() {
+  const adoptionSpark = [62, 65, 68, 64, 70, 73, 78];
+  const dealSpark = [1, 2, 1, 3, 2, 3, 3];
+  const tokenSpark = [8, 9, 10, 11, 10, 12, 12];
+  const customerSpark = [32, 35, 38, 40, 42, 45, 47];
+  return (
+    <div className="h-full flex flex-col gap-2">
+      {/* Top row: KPI cards */}
+      <div className="grid grid-cols-3 gap-2">
+        <KPICard icon="thumbs-up"  iconColor="bg-emerald-500" label="点赞采纳率" value="78" unit="%" trend="up" trendValue="+2.3%" sparkline={adoptionSpark} sparkColor="#10B981" />
+        <KPICard icon="thumbs-down" iconColor="bg-rose-500"   label="点踩率"    value="12" unit="%" trend="down" trendValue="-3.1%" sparkline={[18,17,16,15,14,13,12]} sparkColor="#F43F5E" />
+        <KPICard icon="pencil"     iconColor="bg-amber-500"   label="二次编辑率" value="23" unit="%" trend="down" trendValue="-1.5%" sparkline={[28,27,26,25,24,24,23]} sparkColor="#F59E0B" />
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <KPICard icon="users"      iconColor="bg-blue-500"    label="接待客户数" value="47" unit="人" trend="up" trendValue="+5" sparkline={customerSpark} sparkColor="#2B7DE5" />
+        <KPICard icon="trophy"     iconColor="bg-yellow-500"  label="成单数"    value="3"  unit="单" trend="up" trendValue="+1" sparkline={dealSpark} sparkColor="#EAB308" />
+        <KPICard icon="zap"        iconColor="bg-violet-500"  label="Token 消耗" value="12K" unit=""   trend="up" trendValue="+8%" sparkline={tokenSpark} sparkColor="#8B5CF6" />
+      </div>
+      {/* Bottom row: distribution pies */}
+      <div className="grid grid-cols-2 gap-2 flex-1 min-h-0">
+        <div className="bg-white rounded-lg border border-[var(--border-softer)] px-3 py-2.5 flex items-center gap-3">
+          <DonutChart size={84} segments={[
+            { value:35, color:'#10B981' }, // 已采纳
+            { value:8,  color:'#F43F5E' }, // 点踩
+            { value:11, color:'#F59E0B' }, // 编辑后发
+            { value:7,  color:'#CBD5E1' }, // 未操作
+          ]} />
+          <div className="flex-1 min-w-0 text-[11px] space-y-1">
+            <div className="text-[12px] font-medium text-[var(--text-primary)] mb-1">AI 回复反馈分布</div>
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span>已直接采纳 <span className="ml-auto mono text-[var(--text-secondary)]">35</span></div>
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500"></span>编辑后发送 <span className="ml-auto mono text-[var(--text-secondary)]">11</span></div>
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500"></span>点踩未采 <span className="ml-auto mono text-[var(--text-secondary)]">8</span></div>
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-slate-300"></span>未处理 <span className="ml-auto mono text-[var(--text-secondary)]">7</span></div>
+          </div>
+        </div>
+        <div className="bg-white rounded-lg border border-[var(--border-softer)] px-3 py-2.5 flex flex-col">
+          <div className="flex items-center justify-between mb-1">
+            <div className="text-[12px] font-medium text-[var(--text-primary)]">本周成单走势</div>
+            <span className="text-[9px] mono text-[var(--text-tertiary)] bg-slate-100 px-1 rounded">MOCK</span>
+          </div>
+          <div className="flex-1 flex items-end justify-between gap-1.5 min-h-0 pt-1">
+            {['周一','周二','周三','周四','周五','周六','周日'].map((d, i) => {
+              const val = [1, 2, 1, 3, 2, 3, 3][i];
+              const h = val * 18;
+              return (
+                <div key={d} className="flex flex-col items-center gap-1 flex-1 min-w-0">
+                  <div className="mono text-[9px] text-[var(--text-tertiary)]">{val}</div>
+                  <div className="w-full bg-gradient-to-t from-[var(--wecom-blue)] to-[#6AAAF5] rounded-t transition-all"
+                    style={{ height: `${h}px`, minHeight:'4px' }}></div>
+                  <div className="text-[9px] text-[var(--text-tertiary)]">{d}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 客服模式看板
+function ServiceDashboard() {
+  const resolveSpark = [78, 80, 82, 81, 83, 84, 85];
+  const ticketSpark = [95, 102, 108, 106, 110, 115, 112];
+  return (
+    <div className="h-full flex flex-col gap-2">
+      <div className="grid grid-cols-3 gap-2">
+        <KPICard icon="check-circle-2" iconColor="bg-emerald-500" label="问题解决率"  value="85" unit="%" trend="up" trendValue="+5%" sparkline={resolveSpark} sparkColor="#10B981" />
+        <KPICard icon="clock"           iconColor="bg-amber-500"   label="当前排队"    value="2"  unit="个" trend="flat" trendValue="0" sparkline={[3,2,3,2,1,2,2]} sparkColor="#F59E0B" />
+        <KPICard icon="alert-triangle"  iconColor="bg-rose-500"    label="客诉量"      value="1"  unit="件" trend="down" trendValue="-2" sparkline={[4,3,2,3,2,1,1]} sparkColor="#F43F5E" />
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <KPICard icon="message-circle" iconColor="bg-blue-500"    label="本日总接待"   value="112" unit="人次" trend="up" trendValue="+8%" sparkline={ticketSpark} sparkColor="#2B7DE5" />
+        <KPICard icon="zap"            iconColor="bg-violet-500"  label="Token 消耗" value="8K" unit=""     trend="up" trendValue="+3%" sparkline={[5,6,6,7,7,7,8]} sparkColor="#8B5CF6" />
+      </div>
+      <div className="grid grid-cols-2 gap-2 flex-1 min-h-0">
+        <div className="bg-white rounded-lg border border-[var(--border-softer)] px-3 py-2.5 flex items-center gap-3">
+          <DonutChart size={84} segments={[
+            { value:68, color:'#10B981' },
+            { value:22, color:'#F59E0B' },
+            { value:12, color:'#F43F5E' },
+            { value:10, color:'#CBD5E1' },
+          ]} />
+          <div className="flex-1 min-w-0 text-[11px] space-y-1">
+            <div className="text-[12px] font-medium text-[var(--text-primary)] mb-1">问题类型分布</div>
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span>课程咨询 <span className="ml-auto mono text-[var(--text-secondary)]">68</span></div>
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500"></span>技术答疑 <span className="ml-auto mono text-[var(--text-secondary)]">22</span></div>
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500"></span>投诉退款 <span className="ml-auto mono text-[var(--text-secondary)]">12</span></div>
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-slate-300"></span>其他 <span className="ml-auto mono text-[var(--text-secondary)]">10</span></div>
+          </div>
+        </div>
+        <div className="bg-white rounded-lg border border-[var(--border-softer)] px-3 py-2.5 flex flex-col">
+          <div className="flex items-center justify-between mb-1">
+            <div className="text-[12px] font-medium text-[var(--text-primary)]">本周响应时长 (秒)</div>
+            <span className="text-[9px] mono text-[var(--text-tertiary)] bg-slate-100 px-1 rounded">MOCK</span>
+          </div>
+          <div className="flex-1 flex items-end justify-between gap-1.5 min-h-0 pt-1">
+            {['周一','周二','周三','周四','周五','周六','周日'].map((d, i) => {
+              const val = [45, 38, 42, 35, 32, 30, 28][i];
+              const h = (val / 50) * 60;
+              return (
+                <div key={d} className="flex flex-col items-center gap-1 flex-1 min-w-0">
+                  <div className="mono text-[9px] text-[var(--text-tertiary)]">{val}s</div>
+                  <div className="w-full bg-gradient-to-t from-emerald-500 to-emerald-300 rounded-t"
+                    style={{ height: `${h}px`, minHeight:'4px' }}></div>
+                  <div className="text-[9px] text-[var(--text-tertiary)]">{d}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 工作流节点 - 单个
+function WorkflowNode({ node, index, active, done, latest }) {
+  const style = NODE_TYPE_STYLE[node.type] || NODE_TYPE_STYLE.input;
+  const status = active ? 'running' : done ? 'done' : 'pending';
+  const borderColor =
+    status === 'running' ? 'border-l-[3px] border-l-[var(--wecom-blue)]' :
+    status === 'done'    ? 'border-l-[3px] border-l-emerald-500' :
+                           'border-l-[3px] border-l-slate-300';
+  return (
+    <div className={`relative bg-white ${style.border} ${borderColor} border rounded-md px-2.5 py-2 min-w-[140px] shadow-sm ${active ? 'ring-2 ring-[var(--wecom-blue)]/30' : ''}`}>
+      <div className="flex items-center gap-1.5 mb-0.5">
+        <span className={`w-5 h-5 rounded flex items-center justify-center ${style.iconBg}`}>
+          <Icon name={node.icon} size={10} className="text-white" />
+        </span>
+        <span className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wide">{style.label}</span>
+        {active && (
+          <span className="ml-auto flex items-center gap-0.5">
+            <span className="w-1 h-1 rounded-full bg-[var(--wecom-blue)] pulse-dot"></span>
+            <span className="w-1 h-1 rounded-full bg-[var(--wecom-blue)] pulse-dot"></span>
+            <span className="w-1 h-1 rounded-full bg-[var(--wecom-blue)] pulse-dot"></span>
+          </span>
+        )}
+        {done && <Icon name="check" size={10} className="ml-auto text-emerald-500" />}
+      </div>
+      <div className="text-[12px] font-medium text-[var(--text-primary)] truncate">{node.name}</div>
+      <div className="text-[10px] text-[var(--text-tertiary)] truncate mt-0.5">{node.sub}</div>
+      <div className="text-[9px] mono text-[var(--text-tertiary)] mt-1 flex items-center gap-1">
+        <Icon name="clock-4" size={9} />
+        {node.latency}
+      </div>
+    </div>
+  );
+}
+
+// 工作流连接箭头
+function WorkflowArrow({ done }) {
+  return (
+    <div className="flex items-center shrink-0 px-1">
+      <svg width="28" height="12" viewBox="0 0 28 12">
+        <line x1="0" y1="6" x2="22" y2="6" stroke={done ? '#10B981' : '#CBD5E1'} strokeWidth="1.5" strokeDasharray={done ? '0' : '3,2'} />
+        <polygon points="22,2 28,6 22,10" fill={done ? '#10B981' : '#CBD5E1'} />
+      </svg>
+    </div>
+  );
+}
+
+// 工作流可视化面板 (右侧 40%)
+function WorkflowPanel({ workflowCtx }) {
+  const [progress, setProgress] = useState(-1); // 当前"正在执行到"的节点序号
+  const wf = WORKFLOWS[workflowCtx.id] || WORKFLOWS.ai_reply;
+
+  // 当 workflowCtx.runKey 变化时重新执行一次节点动画
+  useEffect(() => {
+    setProgress(-1);
+    let i = 0;
+    const timers = [];
+    const step = () => {
+      if (i >= wf.nodes.length) { setProgress(wf.nodes.length); return; }
+      setProgress(i);
+      const t = setTimeout(() => { i += 1; step(); }, 420);
+      timers.push(t);
+    };
+    const kick = setTimeout(step, 200);
+    return () => { clearTimeout(kick); timers.forEach(clearTimeout); };
+  }, [workflowCtx.runKey, workflowCtx.id]);
+
+  return (
+    <div className="h-full flex flex-col">
+      <div className="px-3 py-2 border-b border-[var(--border-softer)] flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-1.5">
+          <Icon name="git-fork" size={13} className="text-[var(--wecom-blue)]" />
+          <div>
+            <div className="text-[12px] font-medium">{wf.title}</div>
+            <div className="text-[10px] text-[var(--text-tertiary)]">{wf.desc}</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1 text-[10px] mono text-[var(--text-tertiary)]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--wecom-blue)]"></span> 进行中
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 ml-1"></span> 完成
+          <span className="w-1.5 h-1.5 rounded-full bg-slate-300 ml-1"></span> 待处理
+        </div>
+      </div>
+      <div className="flex-1 overflow-x-auto thin-scroll px-3 py-3 flex items-center">
+        <div className="flex items-stretch gap-0 min-w-max">
+          {wf.nodes.map((n, i) => (
+            <React.Fragment key={n.id}>
+              <WorkflowNode node={n} index={i}
+                active={i === progress}
+                done={i < progress}
+                latest={i === wf.nodes.length - 1 && progress >= wf.nodes.length} />
+              {i < wf.nodes.length - 1 && <WorkflowArrow done={i < progress} />}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+      <div className="px-3 py-1.5 border-t border-[var(--border-softer)] text-[10px] text-[var(--text-tertiary)] flex items-center gap-2 shrink-0">
+        <Icon name="info" size={10} />
+        <span>触发：{workflowCtx.trigger || '默认'} · 执行 ID: <span className="mono">{String(workflowCtx.runKey).slice(-6)}</span></span>
+        <span className="ml-auto text-[9px] mono bg-slate-100 px-1.5 py-0.5 rounded">MOCK</span>
+      </div>
+    </div>
+  );
+}
+
+// 整个后台信息看板（可折叠）
+function Dashboard({ open, aiMode, workflowCtx }) {
+  return (
+    <div className={`bg-white border-t border-[var(--border-soft)] overflow-hidden transition-all duration-300 ${open ? 'max-h-[520px]' : 'max-h-0'}`}>
+      <div className="px-6 pt-3 pb-4">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Icon name="layout-dashboard" size={16} className="text-[var(--wecom-blue)]" />
+            <div className="font-semibold text-[14px]">后台信息看板</div>
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 mono">MOCK DATA</span>
+            <span className="text-[10px] text-[var(--text-tertiary)] ml-1">
+              · 当前视角：<b className="text-[var(--text-primary)]">{aiMode === 'sales' ? '销售模式' : '客服模式'}</b>
+            </span>
+          </div>
+          <div className="text-[10px] text-[var(--text-tertiary)] flex items-center gap-1">
+            <Icon name="refresh-cw" size={10} />
+            数据每 5 分钟自动刷新
+          </div>
+        </div>
+        <div className="grid grid-cols-5 gap-3" style={{ height:'420px' }}>
+          {/* 左 60% */}
+          <div className="col-span-3 min-h-0 flex flex-col">
+            <div className="text-[11px] text-[var(--text-tertiary)] mb-1.5 flex items-center gap-1">
+              <Icon name="bar-chart-3" size={11} />
+              埋点数据统计 · {aiMode === 'sales' ? '销售指标' : '客服指标'}
+            </div>
+            <div className="flex-1 min-h-0">
+              {aiMode === 'sales' ? <SalesDashboard /> : <ServiceDashboard />}
+            </div>
+          </div>
+          {/* 右 40% */}
+          <div className="col-span-2 min-h-0 flex flex-col">
+            <div className="text-[11px] text-[var(--text-tertiary)] mb-1.5 flex items-center gap-1">
+              <Icon name="workflow" size={11} />
+              工作流可视化 · 实时执行状态
+            </div>
+            <div className="flex-1 min-h-0 bg-slate-50 rounded-xl border border-[var(--border-softer)] overflow-hidden">
+              <WorkflowPanel workflowCtx={workflowCtx} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ========== MODALS ========== */
+
+function APIConfigModal({ open, onClose, apiCfg, setApiCfg }) {
+  const [form, setForm] = useState(apiCfg);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState(null);
+  useEffect(() => { setForm(apiCfg); setTestResult(null); }, [apiCfg, open]);
+  if (!open) return null;
+
+  const testAPI = async () => {
+    setTesting(true); setTestResult(null);
+    try {
+      const txt = await callMiniMaxAPI({
+        messages:[{ role:'user', content:'你好，请用一句话自我介绍' }], cfg:form,
+      });
+      setTestResult({ ok:true, text:txt.slice(0, 200) });
+    } catch (e) {
+      setTestResult({ ok:false, error:e.message, diag:e.diagnostic });
+    } finally { setTesting(false); }
+  };
+
+  // Endpoint presets
+  const endpointPresets = [
+    { name:'国内·Anthropic 格式', baseUrl:'https://api.minimaxi.com/anthropic', format:'anthropic' },
+    { name:'国内·OpenAI 格式',   baseUrl:'https://api.minimaxi.com/v1',        format:'openai' },
+    { name:'海外·Anthropic 格式', baseUrl:'https://api.minimax.io/anthropic',  format:'anthropic' },
+    { name:'海外·OpenAI 格式',   baseUrl:'https://api.minimax.io/v1',         format:'openai' },
+  ];
+
+  return (
+    <div className="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 anim-in">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto thin-scroll">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-softer)] sticky top-0 bg-white z-10">
+          <div className="flex items-center gap-2"><Icon name="key-round" size={18} className="text-[var(--wecom-blue)]" /><h3 className="text-[16px] font-semibold">API 设置（MiniMax）</h3></div>
+          <button onClick={onClose}><Icon name="x" size={18} className="text-[var(--text-tertiary)]" /></button>
+        </div>
+        <div className="px-6 py-5 space-y-3">
+          <div>
+            <label className="text-[11px] text-[var(--text-tertiary)] mb-1 block">快捷端点</label>
+            <div className="grid grid-cols-2 gap-1.5">
+              {endpointPresets.map(p => (
+                <button key={p.name}
+                  onClick={() => setForm(f => ({ ...f, baseUrl:p.baseUrl, format:p.format }))}
+                  className={`text-[11px] px-2 py-1.5 rounded border transition text-left ${
+                    form.baseUrl === p.baseUrl && form.format === p.format
+                      ? 'bg-[var(--wecom-blue)] text-white border-[var(--wecom-blue)]'
+                      : 'bg-white border-[var(--border-soft)] hover:border-[var(--wecom-blue)]'
+                  }`}>
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="text-[11px] text-[var(--text-tertiary)] mb-1 block">请求格式 (Format)</label>
+            <div className="flex gap-2">
+              <button onClick={() => setForm({ ...form, format:'anthropic' })}
+                className={`flex-1 px-2.5 py-1.5 text-[12px] rounded border transition ${
+                  form.format === 'anthropic' ? 'bg-[var(--wecom-blue-soft)] border-[var(--wecom-blue)] text-[var(--wecom-blue)] font-medium' : 'border-[var(--border-soft)]'
+                }`}>Anthropic (/v1/messages)</button>
+              <button onClick={() => setForm({ ...form, format:'openai' })}
+                className={`flex-1 px-2.5 py-1.5 text-[12px] rounded border transition ${
+                  form.format === 'openai' ? 'bg-[var(--wecom-blue-soft)] border-[var(--wecom-blue)] text-[var(--wecom-blue)] font-medium' : 'border-[var(--border-soft)]'
+                }`}>OpenAI (/chat/completions)</button>
+            </div>
+          </div>
+
+          <div>
+            <label className="text-[11px] text-[var(--text-tertiary)] mb-1 block">Base URL</label>
+            <input value={form.baseUrl} onChange={e => setForm({ ...form, baseUrl:e.target.value })}
+              className="w-full px-2.5 py-1.5 text-[13px] rounded-md border border-[var(--border-soft)] outline-none focus:border-[var(--wecom-blue)] mono" />
+            <div className="text-[10px] text-[var(--text-tertiary)] mt-0.5">
+              {form.format === 'anthropic'
+                ? <>Anthropic 格式：最终请求 <span className="mono">{form.baseUrl.replace(/\/+$/,'')}/v1/messages</span></>
+                : <>OpenAI 格式：最终请求 <span className="mono">{form.baseUrl.replace(/\/+$/,'').replace(/\/anthropic$/,'/v1')}{form.baseUrl.replace(/\/+$/,'').endsWith('/v1')?'':'/v1'}/chat/completions</span></>
+              }
+            </div>
+          </div>
+          <div>
+            <label className="text-[11px] text-[var(--text-tertiary)] mb-1 block">Model</label>
+            <select value={form.model} onChange={e => setForm({ ...form, model:e.target.value })}
+              className="w-full px-2.5 py-1.5 text-[13px] rounded-md border border-[var(--border-soft)] outline-none focus:border-[var(--wecom-blue)]">
+              <option>MiniMax-M2.7</option>
+              <option>MiniMax-M2.7-highspeed</option>
+              <option>MiniMax-M2.5</option>
+              <option>MiniMax-M2.1</option>
+              <option>MiniMax-M2</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-[11px] text-[var(--text-tertiary)] mb-1 block">API Key</label>
+            <input value={form.apiKey} onChange={e => setForm({ ...form, apiKey:e.target.value })} type="password"
+              className="w-full px-2.5 py-1.5 text-[13px] rounded-md border border-[var(--border-soft)] outline-none focus:border-[var(--wecom-blue)] mono" />
+            <div className="text-[10px] text-[var(--text-tertiary)] mt-0.5">
+              {form.format === 'anthropic' ? '将通过 x-api-key header 发送' : '将通过 Authorization: Bearer 发送'}
+            </div>
+          </div>
+
+          {testResult && (
+            <div className={`rounded-md px-3 py-2 text-[12px] ${testResult.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}`}>
+              {testResult.ok ? (
+                <><div className="font-medium mb-1 flex items-center gap-1"><Icon name="check-circle-2" size={11} />调用成功</div><div>{testResult.text}</div></>
+              ) : (
+                <>
+                  <div className="font-medium mb-1 flex items-center gap-1"><Icon name="x-circle" size={11} />调用失败{testResult.diag ? ` · ${testResult.diag.kind.toUpperCase()}` : ''}</div>
+                  <div className="break-all mono text-[11px] opacity-80">{testResult.error}</div>
+                  {testResult.diag && <div className="mt-1.5 text-[11px] bg-white/60 px-2 py-1 rounded">💡 {testResult.diag.hint}</div>}
+                </>
+              )}
+            </div>
+          )}
+
+          <div className="bg-amber-50 border border-amber-200 rounded-md px-3 py-2 text-[11px] text-amber-800">
+            <b>浏览器直连限制：</b>MiniMax 端点可能未对浏览器 Origin 开启 CORS。若测试失败，请：
+            <br/>① 使用 <b>Mock 模式</b>体验完整 Demo 流程（已内置预设话术）；
+            <br/>② 在后端搭建代理转发；③ 本地测试可临时安装浏览器 CORS 插件。
+          </div>
+        </div>
+        <div className="px-6 py-3 border-t border-[var(--border-softer)] flex justify-between items-center bg-[var(--bg-plugin)] rounded-b-2xl sticky bottom-0">
+          <button onClick={testAPI} disabled={testing} className="btn-ghost px-3 py-1.5 border border-[var(--border-soft)] rounded-md">
+            <Icon name={testing ? 'loader-2' : 'zap'} size={12} className={testing ? 'animate-spin' : ''} />{testing ? '测试中…' : '测试连接'}
+          </button>
+          <div className="flex gap-2">
+            <button onClick={onClose} className="btn-ghost px-3 py-1.5 border border-[var(--border-soft)] rounded-md">取消</button>
+            <button onClick={() => { setApiCfg(form); onClose(); }} className="btn-primary">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MCPModal({ open, onClose, servers, setServers, setMcpStatus }) {
+  const toast = useToast();
+  const [form, setForm] = useState({ name:'', url:'', token:'' });
+  if (!open) return null;
+  const handleAdd = () => {
+    if (!form.name.trim() || !form.url.trim()) { toast('请填写名称和 URL', { type:'error' }); return; }
+    const next = [...servers, { ...form, id:uid() }];
+    setServers(next); setMcpStatus(next.length > 0 ? 'ok' : null);
+    setForm({ name:'', url:'', token:'' });
+    toast('已添加 MCP Server', { type:'success' });
+  };
+  const handleRemove = (id) => {
+    const next = servers.filter(s => s.id !== id);
+    setServers(next); setMcpStatus(next.length > 0 ? 'ok' : null);
+  };
+  return (
+    <div className="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 anim-in">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[85vh] overflow-y-auto thin-scroll">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-softer)]">
+          <div className="flex items-center gap-2"><Icon name="plug-zap" size={18} className="text-[var(--wecom-blue)]" /><h3 className="text-[16px] font-semibold">MCP 连接配置</h3></div>
+          <button onClick={onClose}><Icon name="x" size={18} className="text-[var(--text-tertiary)]" /></button>
+        </div>
+        <div className="px-6 py-5 space-y-4">
+          <div className="text-[12px] text-[var(--text-secondary)] bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            配置后可在 AI 请求中传入 MCP 工具（如企业知识库 / CRM / 话术仓库）。Demo 中仅展示入口与状态。
+          </div>
+          {servers.length > 0 && (
+            <div className="space-y-2">
+              {servers.map(s => (
+                <div key={s.id} className="flex items-center justify-between border border-[var(--border-softer)] rounded-lg px-3 py-2 bg-[var(--bg-plugin)]">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13px] font-medium">{s.name}</div>
+                    <div className="text-[11px] mono text-[var(--text-tertiary)] truncate">{s.url}</div>
+                  </div>
+                  <button onClick={() => handleRemove(s.id)} className="text-rose-500 hover:bg-rose-50 p-1.5 rounded"><Icon name="trash-2" size={13} /></button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="space-y-2">
+            <div className="text-[13px] font-medium flex items-center gap-1.5"><Icon name="plus-circle" size={13} />添加 MCP Server</div>
+            <input value={form.name} onChange={e => setForm({ ...form, name:e.target.value })} placeholder="名称 e.g. company-knowledge-base"
+              className="w-full px-2.5 py-1.5 text-[13px] rounded-md border border-[var(--border-soft)] outline-none focus:border-[var(--wecom-blue)]" />
+            <input value={form.url} onChange={e => setForm({ ...form, url:e.target.value })} placeholder="https://mcp.example.com/mcp"
+              className="w-full px-2.5 py-1.5 text-[13px] rounded-md border border-[var(--border-soft)] outline-none focus:border-[var(--wecom-blue)] mono" />
+            <input value={form.token} onChange={e => setForm({ ...form, token:e.target.value })} type="password" placeholder="Bearer token (可选)"
+              className="w-full px-2.5 py-1.5 text-[13px] rounded-md border border-[var(--border-soft)] outline-none focus:border-[var(--wecom-blue)] mono" />
+            <div className="flex justify-end"><button onClick={handleAdd} className="btn-primary"><Icon name="plus" size={12} />添加</button></div>
+          </div>
+        </div>
+        <div className="px-6 py-3 border-t border-[var(--border-softer)] flex justify-end bg-[var(--bg-plugin)] rounded-b-2xl">
+          <button onClick={onClose} className="btn-primary">完成</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InfoModal({ open, onClose, engine }) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 anim-in">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[85vh] overflow-y-auto thin-scroll">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-softer)]">
+          <h3 className="text-[16px] font-semibold flex items-center gap-2"><Icon name="book-open" size={18} />使用说明 v4.1</h3>
+          <button onClick={onClose}><Icon name="x" size={18} className="text-[var(--text-tertiary)]" /></button>
+        </div>
+        <div className="px-6 py-5 text-[13px] leading-relaxed space-y-3">
+          <section>
+            <div className="font-semibold mb-1 text-[var(--wecom-blue)]">✨ v4.1 更新</div>
+            <ul className="list-disc list-inside space-y-1">
+              <li><b>客服模式自动响应</b>：收到客户消息会自动出现一条用户气泡并流式生成回复</li>
+              <li><b>API 切换 Anthropic 格式</b>：走 <span className="mono">/v1/messages</span> + <span className="mono">x-api-key</span>，默认 <span className="mono">https://api.minimaxi.com/anthropic</span></li>
+              <li><b>恢复话术库上传入口</b>：支持单条/批量/文件拖拽三种方式，文件可识别图片/PDF</li>
+            </ul>
+          </section>
+          <section>
+            <div className="font-semibold mb-1 text-[var(--wecom-blue)]">🔌 当前引擎：{engine === 'api' ? 'API' : 'Mock'}</div>
+            <p>
+              Mock：离线生成，无需网络。API：实时调用 MiniMax（Anthropic 格式）。若浏览器 CORS 受限，请切回 Mock。
+            </p>
+          </section>
+          <section>
+            <div className="font-semibold mb-1 text-[var(--wecom-blue)]">🖱 核心交互</div>
+            <ol className="list-decimal list-inside space-y-1">
+              <li>左侧点击客户头像切换会话；点"模拟客户发言"触发右侧 AI</li>
+              <li>销售 / 客服模式都会自动根据最新客户消息生成回复</li>
+              <li>客服模式支持多轮对话、流式、编辑、刷新、发送</li>
+              <li>话术库底部"上传话术"可新增素材</li>
+            </ol>
+          </section>
+        </div>
+        <div className="px-6 py-3 border-t border-[var(--border-softer)] flex justify-end bg-[var(--bg-plugin)] rounded-b-2xl">
+          <button onClick={onClose} className="btn-primary">开始使用</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ========== APP ========== */
+
+function App() {
+  const [activeTab, setActiveTab] = useState('ai');
+  const [aiMode, setAiMode] = useState('sales');
+  const [engine, setEngine] = useState('mock');
+  const [apiCfg, setApiCfg] = useState(DEFAULT_API_CFG);
+  const [activeCustomerId, setActiveCustomerId] = useState(CUSTOMERS[0].id);
+  const [switching, setSwitching] = useState(false);
+  const [scripts, setScripts] = useState(INITIAL_SCRIPTS);
+
+  const [messagesByCustomer, setMessagesByCustomer] = useState(() => {
+    const m = {};
+    CUSTOMERS.forEach(c => {
+      m[c.id] = c.preloadedMessages.map(pm => ({ id:uid(), ...pm, type:'text' }));
+    });
+    return m;
+  });
+
+  const [mcpOpen, setMcpOpen] = useState(false);
+  const [apiOpen, setApiOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(true);
+  const [mcpServers, setMcpServers] = useState([]);
+  const [mcpStatus, setMcpStatus] = useState(null);
+
+  // Dashboard
+  const [dashboardOpen, setDashboardOpen] = useState(false);
+  const [workflowCtx, setWorkflowCtx] = useState({ id:'ai_reply', trigger:'初始化', runKey: 0 });
+
+  const triggerWorkflow = useCallback((id, trigger) => {
+    setWorkflowCtx(prev => ({ id, trigger, runKey: prev.runKey + 1 }));
+  }, []);
+
+  const activeCustomer = CUSTOMERS.find(c => c.id === activeCustomerId);
+  const messages = messagesByCustomer[activeCustomerId] || [];
+
+  const customerLastMessage = useMemo(() => {
+    const last = [...messages].reverse().find(m => m.role === 'customer');
+    return last?.content || '';
+  }, [messages]);
+
+  const onSwitchCustomer = (id) => {
+    if (id === activeCustomerId) return;
+    setSwitching(true); setActiveTab('ai');
+    setTimeout(() => {
+      setActiveCustomerId(id);
+      setTimeout(() => setSwitching(false), 300);
+    }, 500 + Math.random()*400);
+  };
+
+  const handleCustomerSend = (content) => {
+    setMessagesByCustomer(m => ({
+      ...m,
+      [activeCustomerId]:[...(m[activeCustomerId] || []), { id:uid(), role:'customer', content, type:'text', time:now() }],
+    }));
+    setActiveTab('ai');
+    // 客户发消息 → 销售模式触发 AI 辅助回复工作流
+    if (aiMode === 'sales') triggerWorkflow('ai_reply', '客户消息触发');
+    else triggerWorkflow('service', '客户消息触发');
+  };
+
+  const handleSendFromPlugin = ({ content, type='text', attachment=null }) => {
+    setMessagesByCustomer(m => ({
+      ...m,
+      [activeCustomerId]:[...(m[activeCustomerId] || []), { id:uid(), role:'staff', content, type, attachment, time:now() }],
+    }));
+  };
+
+  // Tab 切换时联动工作流
+  useEffect(() => {
+    if (activeTab === 'profile') {
+      triggerWorkflow('profile', '切换到用户画像');
+    } else if (activeTab === 'ai') {
+      if (aiMode === 'sales') triggerWorkflow('ai_reply', '销售模式');
+      else triggerWorkflow('service', '客服模式');
+    }
+  }, [activeTab, aiMode, triggerWorkflow]);
+
+  return (
+    <ToastHost>
+      <div className="min-h-screen flex flex-col">
+        <Header engine={engine} setEngine={setEngine} apiCfg={apiCfg}
+          onOpenMCP={() => setMcpOpen(true)} onOpenAPI={() => setApiOpen(true)} onOpenInfo={() => setInfoOpen(true)}
+          mcpStatus={mcpStatus}
+          dashboardOpen={dashboardOpen} setDashboardOpen={setDashboardOpen} />
+        <div className="flex-1 p-6 flex gap-6 justify-center items-start min-w-0">
+          <WeComPane customers={CUSTOMERS} activeCustomerId={activeCustomerId} onSwitchCustomer={onSwitchCustomer}
+            switching={switching} messages={messages} onCustomerSend={handleCustomerSend} onQuickMock={handleCustomerSend} />
+          <AIPlugin activeTab={activeTab} setActiveTab={setActiveTab} aiMode={aiMode} setAiMode={setAiMode}
+            customer={activeCustomer} customerLastMessage={customerLastMessage} onSendFromPlugin={handleSendFromPlugin}
+            engine={engine} apiCfg={apiCfg} scripts={scripts} setScripts={setScripts}
+            triggerWorkflow={triggerWorkflow} />
+        </div>
+        <Dashboard open={dashboardOpen} aiMode={aiMode} workflowCtx={workflowCtx} />
+        <APIConfigModal open={apiOpen} onClose={() => setApiOpen(false)} apiCfg={apiCfg} setApiCfg={setApiCfg} />
+        <MCPModal open={mcpOpen} onClose={() => setMcpOpen(false)} servers={mcpServers} setServers={setMcpServers} setMcpStatus={setMcpStatus} />
+        <InfoModal open={infoOpen} onClose={() => setInfoOpen(false)} engine={engine} />
+      </div>
+    </ToastHost>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
